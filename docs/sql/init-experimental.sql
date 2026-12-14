@@ -1,0 +1,64 @@
+-- 实验结构完整初始化脚本，非正式生产基线；仅供隔离环境验证。
+-- 草案：仅供人工评审及测试环境手动执行，未应用于 RDS。
+-- scope 由未来的账户与证券授权模块创建；当前服务不提供公开接口。
+CREATE TABLE ledger_scope (
+    owner_id VARCHAR(64) NOT NULL,
+    account_id VARCHAR(64) NOT NULL,
+    security_id VARCHAR(64) NOT NULL,
+    currency CHAR(3) NOT NULL,
+    PRIMARY KEY (owner_id, account_id, security_id, currency)
+) ENGINE=InnoDB;
+
+CREATE TABLE ledger_trade (
+    owner_id VARCHAR(64) NOT NULL,
+    account_id VARCHAR(64) NOT NULL,
+    security_id VARCHAR(64) NOT NULL,
+    currency CHAR(3) NOT NULL,
+    trade_id VARCHAR(64) NOT NULL,
+    executed_seconds BIGINT NOT NULL,
+    executed_nanos INT NOT NULL,
+    time_order BIGINT NOT NULL,
+    side VARCHAR(4) NOT NULL,
+    quantity DECIMAL(28,8) NOT NULL,
+    net_settlement DECIMAL(28,8) NOT NULL,
+    PRIMARY KEY (owner_id, account_id, security_id, currency, trade_id),
+    CONSTRAINT fk_trade_scope FOREIGN KEY (owner_id, account_id, security_id, currency)
+        REFERENCES ledger_scope (owner_id, account_id, security_id, currency),
+    CONSTRAINT uk_trade_order UNIQUE (owner_id, account_id, security_id, currency, executed_seconds, executed_nanos, time_order)
+) ENGINE=InnoDB;
+
+-- 实验库从 001 升级用，未应用；请勿用于生产。
+-- 此表仅保存交易字段的前后快照，不等于完整用户审计。
+CREATE TABLE ledger_trade_audit (
+    audit_id CHAR(36) NOT NULL,
+    owner_id VARCHAR(64) NOT NULL,
+    account_id VARCHAR(64) NOT NULL,
+    security_id VARCHAR(64) NOT NULL,
+    currency CHAR(3) NOT NULL,
+    trade_id VARCHAR(64) NOT NULL,
+    action VARCHAR(8) NOT NULL,
+    recorded_seconds BIGINT NOT NULL,
+    recorded_nanos INT NOT NULL,
+    old_seconds BIGINT NULL,
+    old_nanos INT NULL,
+    old_order BIGINT NULL,
+    old_side VARCHAR(4) NULL,
+    old_quantity DECIMAL(28,8) NULL,
+    old_net_settlement DECIMAL(28,8) NULL,
+    new_seconds BIGINT NOT NULL,
+    new_nanos INT NOT NULL,
+    new_order BIGINT NOT NULL,
+    new_side VARCHAR(4) NOT NULL,
+    new_quantity DECIMAL(28,8) NOT NULL,
+    new_net_settlement DECIMAL(28,8) NOT NULL,
+    PRIMARY KEY (audit_id),
+    KEY ix_ledger_trade_audit (owner_id, account_id, security_id, currency, trade_id, recorded_seconds)
+) ENGINE=InnoDB;
+
+-- 实验库在 001、003 之后使用；尚未在 MySQL 执行，不可用于生产。
+-- 历史审计操作者未知，因此允许 NULL，不能回填猜测身份。
+ALTER TABLE ledger_trade ADD COLUMN version BIGINT NOT NULL DEFAULT 0;
+ALTER TABLE ledger_trade_audit ADD COLUMN actor_id VARCHAR(64) NULL;
+ALTER TABLE ledger_trade_audit ADD COLUMN change_reason VARCHAR(500) NULL;
+ALTER TABLE ledger_trade_audit ADD COLUMN old_version BIGINT NULL;
+ALTER TABLE ledger_trade_audit ADD COLUMN new_version BIGINT NULL;

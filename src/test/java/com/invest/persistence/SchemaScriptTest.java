@@ -22,7 +22,8 @@ class SchemaScriptTest {
             run(upgrade, "001-trade-ledger.sql");
             run(upgrade, "003-trade-audit-experimental.sql");
             run(upgrade, "004-trade-version-audit-experimental.sql");
-            for (String table : List.of("LEDGER_SCOPE", "LEDGER_TRADE", "LEDGER_TRADE_AUDIT")) {
+            run(upgrade, "005-auth-experimental.sql");
+            for (String table : List.of("LEDGER_SCOPE", "LEDGER_TRADE", "LEDGER_TRADE_AUDIT", "AUTH_USER", "AUTH_CHALLENGE")) {
                 assertEquals(columns(fresh, table), columns(upgrade, table), table);
             }
         }

@@ -29,6 +29,13 @@ public final class IdentityDigests {
         return digest("code|" + challengeId + "|" + purpose + "|" + phoneDigest + "|" + code);
     }
 
+    /** 不保存用户名或客户端 IP 明文；不同维度使用不同前缀。 */
+    String throttleSubject(String dimension, String value) {
+        if (!("ACCOUNT".equals(dimension) || "IP".equals(dimension)) || value == null || value.isBlank())
+            throw new IllegalArgumentException("invalid throttle subject");
+        return digest("throttle|" + dimension + "|" + value);
+    }
+
     public boolean matches(String stored, String expected) {
         if (stored == null || expected == null) return false;
         return MessageDigest.isEqual(stored.getBytes(StandardCharsets.US_ASCII), expected.getBytes(StandardCharsets.US_ASCII));

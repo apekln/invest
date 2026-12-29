@@ -61,7 +61,7 @@ public final class JdbcAuthentication {
     }
 
     /** 返回内部用户 ID；不签发会话。公开接口接入前必须实现多维限流和会话安全。 */
-    public String passwordLogin(String username, String password) throws SQLException {
+    String passwordLogin(String username, String password) throws SQLException {
         String key = usernameKey(username);
         if (password == null || password.getBytes(StandardCharsets.UTF_8).length > 72) throw new AuthRejectedException();
         String id = null, hash = dummyHash, status = "";
@@ -74,6 +74,29 @@ public final class JdbcAuthentication {
         boolean ok = encoder.matches(password, hash);
         if (!ok || id == null || !"ACTIVE".equals(status)) throw new AuthRejectedException();
         return id;
+    }
+
+    /** 仅供同一认证模块在可信验证码请求已锁定的数据库事务中调用。 */
+    String createVerifiedUser(Connection c, String usernameKey, String phoneDigest, String encodedPassword) throws SQLException {
+        String id = UUID.randomUUID().toString();
+        try (PreparedStatement ps = c.prepareStatement("INSERT INTO auth_user (id,username_key,phone_digest,password_hash,status,created_seconds) VALUES (?,?,?,?,?,?)")) {
+            ps.setString(1, id); ps.setString(2, usernameKey); ps.setString(3, phoneDigest);
+            ps.setString(4, encodedPassword); ps.setString(5, "ACTIVE"); ps.setLong(6, clock.instant().getEpochSecond());
+            ps.executeUpdate();
+        }
+        return id;
+    }
+
+    String encodePassword(String password) {
+        validatePassword(password);
+        return encoder.encode(password);
+    }
+
+    String findActiveUser(Connection c, String phoneDigest) throws SQLException {
+        try (PreparedStatement ps = c.prepareStatement("SELECT id FROM auth_user WHERE phone_digest=? AND status='ACTIVE'")) {
+            ps.setString(1, phoneDigest);
+            try (ResultSet rs = ps.executeQuery()) { return rs.next() ? rs.getString(1) : null; }
+        }
     }
 
     /** 手机短信登录仅消费用途为 LOGIN 的一次性验证码；不自动注册用户。 */
@@ -125,12 +148,12 @@ public final class JdbcAuthentication {
         }
     }
 
-    private static String usernameKey(String username) {
+    static String usernameKey(String username) {
         if (username == null || !username.matches("[A-Za-z0-9_]{4,32}")) throw new IllegalArgumentException("invalid username");
         return username.toLowerCase(Locale.ROOT);
     }
 
-    private static void validatePassword(String password) {
+    static void validatePassword(String password) {
         if (password == null || password.length() < 8 || password.getBytes(StandardCharsets.UTF_8).length > 72)
             throw new IllegalArgumentException("password must be 8 characters or more and at most 72 UTF-8 bytes");
     }

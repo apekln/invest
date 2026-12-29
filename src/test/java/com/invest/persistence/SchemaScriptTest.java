@@ -23,7 +23,10 @@ class SchemaScriptTest {
             run(upgrade, "003-trade-audit-experimental.sql");
             run(upgrade, "004-trade-version-audit-experimental.sql");
             run(upgrade, "005-auth-experimental.sql");
-            for (String table : List.of("LEDGER_SCOPE", "LEDGER_TRADE", "LEDGER_TRADE_AUDIT", "AUTH_USER", "AUTH_CHALLENGE")) {
+            run(upgrade, "006-dypns-requests-experimental.sql");
+            run(upgrade, "007-session-experimental.sql");
+            run(upgrade, "008-password-throttle-experimental.sql");
+            for (String table : List.of("LEDGER_SCOPE", "LEDGER_TRADE", "LEDGER_TRADE_AUDIT", "AUTH_USER", "AUTH_CHALLENGE", "AUTH_SMS_GUARD", "AUTH_SMS_REQUEST", "AUTH_SESSION", "AUTH_LOGIN_THROTTLE")) {
                 assertEquals(columns(fresh, table), columns(upgrade, table), table);
             }
         }

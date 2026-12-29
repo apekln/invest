@@ -145,3 +145,9 @@
 2026-12-14：确认独立用户名；用户名和已验证手机号属于同一用户，正式表需设计用户名唯一约束并同步初始化与增量脚本。
 
 2026-12-17：新增实验 `auth_user` 与 `auth_challenge`，字段和约束见 [005 实验增量](sql/005-auth-experimental.sql)，同时同步实验初始化脚本；与本文件正式候选模型不同，未在 MySQL 上验证或应用。正式模型需补齐手机号安全、会话、验证码生命周期、密钥轮换及迁移方案。
+
+新增实验 [006 Dypns 请求表](sql/006-dypns-requests-experimental.sql)（手机号频控行及验证码请求状态），已同步实验初始化；正式设计尚须补齐过期清理、并发竞争、配额与历史数据处理，未在 MySQL 实测。
+
+新增实验会话表 [007-session-experimental.sql](sql/007-session-experimental.sql)，同步实验初始化脚本；仅保存令牌摘要，实验 H2 已验证列一致，正式 MySQL、会话清理及数据保留策略待验证。
+
+密码频控增加实验表 [008-password-throttle-experimental.sql](sql/008-password-throttle-experimental.sql)，以维度和 HMAC 摘要为键，记录窗口和次数；已同步实验初始化脚本，尚未用于 MySQL 或生产，清理策略和并发实测待设计。

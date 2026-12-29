@@ -13,7 +13,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 
 /** 阿里云生成并校验验证码。必须由上层做持久化绑定、频控和一次性消费。 */
-public final class AliyunDypnsSmsGateway {
+public final class AliyunDypnsSmsGateway implements SmsVerificationGateway {
     private final AsyncClient client;
     private final DypnsSettings settings;
 

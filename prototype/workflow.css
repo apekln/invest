@@ -1,0 +1,36 @@
+.flowHint{margin:6px 0 18px;font-size:13px;color:#546e65}
+.flowLayout{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(310px,1fr);gap:16px;align-items:start}
+#workflow article{margin-bottom:16px;overflow-wrap:anywhere}
+#workflow .row{flex-wrap:wrap;gap:10px}
+#workflow select{font:inherit;font-size:14px;color:inherit;border:1px solid #c4d7cd;border-radius:8px;background:white;padding:9px;max-width:100%}
+.diagram{background:radial-gradient(#d6e4da 1px,transparent 1px) 0 0/16px 16px,#f5f8f5;padding:20px 4%;margin:18px 0;border-radius:14px}
+.flowRoot{margin:auto;width:fit-content;background:#184f42;color:white;border-radius:22px;padding:9px 16px;font-size:14px}
+.lanes{display:grid;grid-template-columns:1fr 1fr}
+.diagram button{display:grid;width:92%;max-width:260px;margin:auto;text-align:left;gap:4px;border-radius:12px;min-height:108px;align-content:center}
+.diagram button[aria-pressed=true]{outline:2px solid #23775d;outline-offset:2px}
+.diagram button[data-tone=done]{background:#e3f4e9;border-color:#7cb493}
+.diagram button[data-tone=hold]{background:#fff3dc;border-color:#cd9956}
+.diagram button span{font-size:13px}
+.wire,.fork{position:relative;height:24px;margin:auto;width:1px;background:#79a596}
+.fork{width:50%;background:transparent;height:22px;border:solid #79a596;border-width:1px 1px 0;margin-top:20px;border-radius:10px 10px 0 0}
+.fork:before{content:'';position:absolute;left:50%;top:-21px;background:#79a596;width:1px;height:21px}
+.merge{transform:rotate(180deg);margin:0 auto 20px}
+#nodeInfo,#flowReason,#flowEvents{white-space:pre-line;font-size:14px}
+#nodeInfo{border-left:3px solid #76af97;padding-left:14px}
+#flowFields{border:none;padding:0;margin:0;min-width:0}
+#flowFields label{display:block;margin:14px 0;font-size:14px}
+#flowFields select{display:block;margin-top:5px;width:100%}
+#flowFields input{accent-color:#165843}
+#flowButtons{display:flex;gap:8px;flex-wrap:wrap}
+#flowButtons .primary,#saveFlow{width:100%}
+#workflow button:disabled{opacity:.55;cursor:default}
+#flowReason,#flowTrace,#flowCharge,#versionHint,#flowEvents{display:block;margin-top:12px}
+#flowReason{margin-bottom:14px}
+#flowHistory>div{border-top:1px solid #dfebe2;margin-top:12px;padding-top:12px}
+@media(max-width:820px){
+.flowLayout{display:block}
+.diagram{padding:16px 0}
+.diagram button{font-size:13px;padding:8px}
+.diagram small,.diagram button span{font-size:12px}
+#workflow article{padding:14px}
+}

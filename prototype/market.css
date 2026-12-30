@@ -1,0 +1,32 @@
+.marketHint{font-size:13px;color:#566f65;margin:5px 0 18px}
+#market .row,#sources .row{gap:10px;flex-wrap:wrap}
+.marketGrid{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(284px,1fr);gap:16px;align-items:start}
+.marketGrid article{margin-bottom:16px;overflow-wrap:anywhere}
+.marketGrid p{margin:12px 0;white-space:pre-line}
+.marketGrid label,.marketGrid small{display:block;margin:12px 0;font-size:14px}
+.marketGrid small{font-size:13px}
+.marketGrid input{accent-color:#185a46}
+.marketGrid select{background:white;color:inherit;border:1px solid #c9d8d0;border-radius:8px;padding:9px;font:inherit;max-width:100%}
+#watchboard{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:18px}
+#watchboard button{display:grid;gap:4px;text-align:left;border-radius:14px;border-color:#dce6de;padding:16px 20px}
+#watchboard button[aria-pressed=true],.routePanel,#sourceTabs button[aria-pressed=true]{background:#164e41;color:#fff}
+#watchboard strong{font-size:23px}
+#watchboard [aria-pressed=true] small,.routePanel small,.routePanel a{color:#caf2dc}
+#marketFeed>div,#quoteProviders>div{border-top:1px solid #e2e9e3;margin-top:16px;padding-top:14px}
+#marketFeed button{padding:6px 12px;min-height:36px;font-size:13px}
+#marketFeed summary{line-height:1.7;text-decoration:none;font-weight:600}
+#marketFeed details p{background:#edf5f0;padding:12px;border-radius:9px;font-size:14px}
+#quoteBadge{font-size:13px;color:#865219;background:#fff2df;border-radius:8px;padding:4px 9px}
+#quoteBadge.good{color:#185a46;background:#e7f5eb}
+#market button:disabled{opacity:.55;cursor:default}
+#archiveQuote,#pushMarket{width:100%}
+#sourceTabs{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
+#firstSource{display:block;margin-top:6px;width:100%}
+#quoteProviders select{display:block;width:100%;margin-top:6px}
+@media(max-width:800px){
+.marketGrid{display:block}
+#watchboard{grid-template-columns:1fr;gap:6px}
+#watchboard button{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:4px 8px;padding:10px 12px;font-size:14px}
+#watchboard strong{font-size:16px}
+#watchboard small{width:100%}
+}

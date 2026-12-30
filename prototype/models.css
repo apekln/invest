@@ -1,0 +1,29 @@
+.modelHint,#models small{font-size:13px;color:#546e65}
+.modelHint{margin:6px 0 18px}
+#models article{margin-bottom:16px;overflow-wrap:anywhere}
+#models .row{flex-wrap:wrap}
+.meterCard{background:#174f43;color:white;display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:22px}
+#models .meterCard small,.meterCard span{color:#cbe9de;font-size:13px}
+.meterCard strong{display:block;font-size:26px;margin:4px 0}
+#monthBar{width:100%;height:9px;accent-color:#78d5ac}
+.modelLayout{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(310px,1fr);gap:16px}
+.modelFields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:14px 0}
+#models label{font-size:14px}
+#models select,#models input[type=number]{font:inherit;padding:9px;border:1px solid #ccdcd5;border-radius:8px;background:white;color:inherit;display:block;width:100%;margin-top:5px}
+#models input:invalid{border-color:#b46139}
+#models input[type=checkbox]{accent-color:#155b48;vertical-align:middle}
+#models article p{font-size:14px;margin:10px 0}
+#modelAgents,.providerControls{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+#modelAgents button{padding:8px 12px;max-width:100%;overflow-wrap:anywhere}
+#modelAgents [aria-pressed=true]{background:#185b48;color:white}
+#providerList>div,#modelHistory>div{border-top:1px solid #e1eae5;padding-top:12px;margin-top:14px}
+#providerList small,#testReceipt,#modelHistory small{display:block;margin-top:6px}
+#pricePreview{white-space:pre-line;background:#e8f4ee;padding:14px;border-radius:10px;font-size:14px}
+#pricePreview.warn{background:#fff1de;color:#80481d}
+#testModel{width:100%;margin:12px 0 4px}
+@media(max-width:830px){
+.modelLayout{display:block}
+.meterCard{grid-template-columns:1fr 1fr;gap:12px}
+.meterCard>div:first-child{grid-column:1/-1}
+.meterCard strong{font-size:21px}
+}

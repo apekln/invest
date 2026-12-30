@@ -1,0 +1,26 @@
+nav{flex-wrap:wrap}
+#shelves,.noteActions{display:flex;flex-wrap:wrap;gap:8px}
+#shelves{margin:22px 0 16px}
+#shelves button{border-color:transparent;background:transparent}
+#shelves [aria-pressed=true]{background:#155b48;color:white}
+.library{display:grid;grid-template-columns:minmax(0,2fr) minmax(270px,1fr);gap:18px;align-items:start}
+.library article{margin-bottom:14px;overflow-wrap:anywhere}
+.library p,#chatNotes p{margin:12px 0}
+.library blockquote{margin:16px 0;padding:12px 16px;border-left:3px solid #77ac93;background:#f1f6f3}
+.library select,.library input:not([type=checkbox]){font:inherit;border:1px solid #ccdcd5;border-radius:8px;padding:10px;background:white;color:inherit;max-width:100%}
+.library input[type=checkbox]{accent-color:#155b48}
+#findNote{flex:1}
+#notice{color:#256049;font-size:14px}
+#intake{background:#e4f0e9}
+#intake blockquote{background:#ffffffba}
+#references,#chatNotes{font-size:14px;padding:4px 0;overflow-wrap:anywhere}
+#references p,#chatNotes p{border-top:1px solid #dde7e0;padding-top:10px}
+.library details{margin-top:12px}
+.noteActions{margin-top:16px;justify-content:flex-end}
+#documents select{display:block;margin:8px 0}
+#citations{margin:18px 0}
+@media(max-width:760px){
+.library{grid-template-columns:minmax(0,1fr)}
+#shelves button{padding:8px;font-size:14px}
+#noteFilters input{flex-basis:150px}
+}

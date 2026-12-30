@@ -26,7 +26,9 @@ class SchemaScriptTest {
             run(upgrade, "006-dypns-requests-experimental.sql");
             run(upgrade, "007-session-experimental.sql");
             run(upgrade, "008-password-throttle-experimental.sql");
-            for (String table : List.of("LEDGER_SCOPE", "LEDGER_TRADE", "LEDGER_TRADE_AUDIT", "AUTH_USER", "AUTH_CHALLENGE", "AUTH_SMS_GUARD", "AUTH_SMS_REQUEST", "AUTH_SESSION", "AUTH_LOGIN_THROTTLE")) {
+            run(upgrade, "009-cashflow-experimental.sql");
+            run(upgrade, "010-assistant-permission-experimental.sql");
+            for (String table : List.of("LEDGER_SCOPE", "LEDGER_TRADE", "LEDGER_TRADE_AUDIT", "AUTH_USER", "AUTH_CHALLENGE", "AUTH_SMS_GUARD", "AUTH_SMS_REQUEST", "AUTH_SESSION", "AUTH_LOGIN_THROTTLE", "CASH_CATEGORY", "CASH_FIXED_RULE", "CASH_FIXED_VERSION", "CASH_FIXED_OVERRIDE", "CASH_SINGLE_ENTRY", "ASSISTANT_FINANCE_PERMISSION")) {
                 assertEquals(columns(fresh, table), columns(upgrade, table), table);
             }
         }

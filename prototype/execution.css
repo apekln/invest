@@ -1,0 +1,35 @@
+.executionHint{margin:4px 0 20px;font-size:13px;color:#556e64}
+.runGrid{display:grid;grid-template-columns:minmax(0,1.85fr) minmax(286px,1fr);gap:18px;align-items:start}
+.runGrid>*{min-width:0}
+.runGrid article{margin-bottom:16px;overflow-wrap:anywhere}
+.runBanner{background:#144d40;color:white;border:none}
+.runBanner>label{font-size:13px;color:#cbeade}
+.runBanner select{font:inherit;border:1px solid #ffffff60;background:#195847;color:white;border-radius:8px;padding:6px;max-width:100%}
+#runGoal{display:block;width:100%;font-weight:600;font-size:18px;margin:6px 0 16px}
+.runBanner .row,.runOptions{font-size:13px;gap:8px;flex-wrap:wrap}
+.runOptions{display:flex;align-items:center;justify-content:space-between}
+.runGrid input{accent-color:#63ad91;vertical-align:middle}
+#runProgress{width:100%;height:7px;display:block;margin:10px 0 16px;accent-color:#9bdaba;border:0}
+#runProgress::-webkit-progress-bar{background:#427365;border-radius:6px}
+#runProgress::-webkit-progress-value{background:#a5e4c4;border-radius:6px}
+#planSteps details{margin-top:14px;border-top:1px solid #e2ebe5;padding-top:14px}
+#planSteps summary{display:flex;align-items:center;gap:10px;color:inherit;text-decoration:none}
+#planSteps summary::before{content:'›';font-size:19px;color:#637e71}
+#planSteps details[open] summary::before{transform:rotate(90deg)}
+#planSteps summary small{margin-left:auto;flex:none}
+#planSteps details[open] p{background:#eef6f1;border-radius:9px;padding:12px;margin:10px 0 0;font-size:14px}
+#planState,#runSpend,#faultLabel{font-size:13px;color:#526d61}
+#runState{font-size:22px;margin:6px 0;color:#155b48}
+#runInfo{white-space:pre-line;font-size:14px}
+#runActions{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0}
+#runActions button.primary{flex-basis:100%}
+#faultLabel,.runGrid aside small{display:block;margin-top:10px}
+#runLog{max-height:280px;overflow:auto}
+#runLog p{font-size:13px;border-top:1px solid #e0e8e4;padding-top:10px;margin-top:10px}
+@media(max-width:760px){
+.runGrid{display:flex;flex-direction:column;gap:0;align-items:stretch}
+.runGrid>div,.runGrid>aside{display:contents}
+.runBanner{order:-2}
+.runGrid aside article:first-child{order:-1}
+#runGoal{font-size:15px}
+}

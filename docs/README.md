@@ -1,6 +1,8 @@
 # 文档索引与维护规范
 
-> 当前状态：需求与设计持续完善，已有本地计算与 JDBC 实验代码；尚未连接 RDS 或部署。更新日期：2026-12-14。
+> 当前状态：需求与设计持续完善，已有本地计算与 JDBC 实验代码；尚未连接 RDS 或部署。更新日期：2026-12-30。
+
+当前实施入口：[开发顺序及下一阶段](04-plan.md#当前开发顺序)；历史评审入口：[跨模块验收记录](04-plan.md#workbench-review)、[产品边界](01-product.md#workbench-boundaries)、[Java 架构与首个开发切片](02-architecture.md#workbench-backend)。
 
 ## 文档与阅读顺序
 

@@ -151,3 +151,12 @@
 新增实验会话表 [007-session-experimental.sql](sql/007-session-experimental.sql)，同步实验初始化脚本；仅保存令牌摘要，实验 H2 已验证列一致，正式 MySQL、会话清理及数据保留策略待验证。
 
 密码频控增加实验表 [008-password-throttle-experimental.sql](sql/008-password-throttle-experimental.sql)，以维度和 HMAC 摘要为键，记录窗口和次数；已同步实验初始化脚本，尚未用于 MySQL 或生产，清理策略和并发实测待设计。
+
+收支新增实验表 [009-cashflow-experimental.sql](sql/009-cashflow-experimental.sql)，同步实验初始化脚本；当前仅人民币、规则变更与单月例外实验，尚缺审计和正式模型，不得直接应用生产。
+
+
+## 财务助手权限实验表（阶段 2）
+
+`assistant_finance_permission` 以 `user_id` 为主键并关联 `auth_user`，保存 `assistant_enabled`、`tool_enabled`、`scope_enabled` 三项开关；缺少行或任一项关闭均拒绝。范围目前固定为本人已登记人民币支出，不能指定其他用户。查询锁定授权行并在同一事务读取财务数据；设置操作锁用户行，再更新或创建权限，防止并发首次保存重复插入。涉及的行锁及长期查询可能增加等待，必须在隔离 MySQL 实测。该表无权限变更审计与版本历史，不是正式权限模型。
+
+[010 实验增量](sql/010-assistant-permission-experimental.sql)与 [实验初始化](sql/init-experimental.sql)已同步。回退先停止助手调用和授权写入、备份并确认保留要求；删除表会丢失所有授权，恢复后默认拒绝。仅在隔离环境验证后执行增量脚本中的回滚说明；不对已有库重跑完整初始化。尚未执行 MySQL/RDS 迁移或恢复演练。

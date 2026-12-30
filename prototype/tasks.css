@@ -1,0 +1,27 @@
+.jobs{display:grid;grid-template-columns: minmax(260px,1fr) minmax(0,2fr);gap:24px;margin-top:24px}
+.jobs aside{padding-top:12px;min-width:0}
+#jobList{display:grid;gap:10px;margin-top:16px}
+#jobList button{text-align:left;border-color:#dce5de;padding:16px;overflow-wrap:anywhere}
+#jobList button[aria-pressed=true]{background:#e4f1e9;border-color:#43876d}
+#jobList small,.jobs article small,#jobEditor small{display:block}
+#jobList small{margin-top:6px}
+.jobs article+article{margin-top:16px}
+.schedule{background:#144c40;color:#fff;border-radius:12px;padding:18px;margin:16px 0}
+.schedule small{color:#bbe3d2}
+.schedule strong{display:block;font-size:23px;margin:4px 0}
+.schedule span{font-size:14px}
+.jobLine{display:grid;grid-template-columns:110px 1fr;gap:8px;padding:10px 0;border-bottom:1px solid #e2ece6;font-size:14px;overflow-wrap:anywhere}
+.jobLine a{text-decoration:underline}
+.jobActions{margin:16px 0 8px}
+.jobs input,#jobEditor input{accent-color:#155b48}
+#jobEditor form{display:grid;gap:10px;padding:12px 0 0;grid-template-columns:minmax(0,1fr)}
+#jobEditor input:not([type=checkbox]),#jobEditor select{width:100%;display:block;margin-top:4px;font:inherit;color:inherit;border:1px solid #cadbd2;background:white;padding:9px;border-radius:8px}
+#jobPreview,#taskNotice{padding:12px;border-radius:9px;background:#e9f4ed;font-size:14px}
+#jobLog p{padding-top:12px}
+#parseNote{color:#88521d}
+@media(max-width:760px){
+.jobs{grid-template-columns:minmax(0,1fr);gap:12px;margin-top:8px}
+#jobList{display:flex;overflow-x:auto;scroll-snap-type:x proximity}
+#jobList button{scroll-snap-align:start;width:210px;padding:12px}
+.jobLine{grid-template-columns:90px 1fr}
+}

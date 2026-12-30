@@ -1,0 +1,20 @@
+#pageHelper{margin:16px auto 0;width:min(94%,1360px);border:1px solid #bbd6ca;background:white;border-radius:14px;overflow:hidden;color:#193e34;font:14px/1.65 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif}
+#pageHelper *{box-sizing:border-box}
+#pageHelper [hidden]{display:none!important}
+#pageHelper .phBar{display:flex;align-items:center;gap:12px;padding:12px 16px;background:#e5f2eb}
+#pageHelper .phBar b{flex-shrink:0;color:#145341;font-size:15px}
+#pageHelper button{font:inherit;cursor:pointer;min-height:38px;border:1px solid #c5d9d0;background:white;border-radius:8px;padding:7px 12px;color:#165845}
+#pageHelper button.phGo{color:white;background:#175844;border-color:#175844}
+#pageHelper #phToggle{margin-left:auto;flex-shrink:0}
+#phBody{padding:16px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px}
+#pageHelper p{font-size:14px;white-space:pre-line;overflow-wrap:anywhere;margin:4px 0 10px}
+#pageHelper small{display:block;font-size:13px;color:#546b63;margin:6px 0}
+#pageHelper input{font:inherit;width:100%;padding:10px 12px;border:1px solid #bdcec4;border-radius:8px;background:#fff;color:inherit}
+#pageHelper .phButtons{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+#phOutput{padding:12px;background:#f4f8f6;border-radius:9px}
+#phOutput:empty{display:none}
+@media(max-width:760px){
+#pageHelper .phBar{display:grid;grid-template-columns:1fr auto;gap:6px}
+#phContext{grid-column:1/-1;grid-row:2}
+#phBody{grid-template-columns:minmax(0,1fr);gap:8px;padding:12px}
+}

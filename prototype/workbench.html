@@ -1,0 +1,821 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>今日工作台 · Invest</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f4f6f4;color:#19332e;font:15px/1.6 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;font-variant-numeric:tabular-nums}
+header,article,dialog{background:white;border:1px solid #dde6e1}
+nav,main{width:min(1120px,92%);margin:auto}
+nav,.row,form{display:flex;align-items:center;gap:16px}
+nav{padding:16px 0;flex-wrap:wrap}nav strong{font-size:22px;color:#155848;margin-right:16px}
+a{color:#49635b;text-decoration:none}a:hover,summary{color:#11684f;text-decoration:underline}
+.row{justify-content:space-between}main{padding:28px 0}
+h1,h2,p{margin:0}h1{font-size:28px}h2{font-size:18px}
+small,footer{color:#59716a;font-size:13px}button,input{font:inherit;border-radius:9px;padding:10px 14px;border:1px solid #cdded6;background:white;color:#185540}
+button,summary{cursor:pointer}button:hover{background:#e5f3ec}
+.primary{background:#155b48;color:white;border-color:transparent}.primary:hover{background:#23775d}
+article,dialog{border-radius:16px;padding:24px}
+section{display:grid;grid-template-columns:1.6fr 1fr;gap:18px;margin:18px 0}
+.hero{margin-top:22px;background:linear-gradient(115deg,#103f37,#206452);color:white;padding:28px}
+.hero small{color:#cbe9da}.hero h2{font-size:22px;margin:5px 0 18px}
+form{background:white;border-radius:12px;padding:6px;gap:4px}input{min-width:0;flex:1;border:none;color:#173e34}
+.shortcuts{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap}
+.shortcuts button{background:transparent;border-color:#ffffff55;color:white;font-size:14px}
+.shortcuts button:hover{background:#ffffff18}
+#answer:not(:empty){margin-top:16px;border-top:1px solid #ffffff40;padding-top:14px}
+.tag{font-size:13px;color:#855514;background:#fff3db;padding:4px 10px;border-radius:8px}
+.item{padding:18px 0;border-bottom:1px solid #e4ece7}.item:last-child{border:none;padding-bottom:0}
+.item b{display:block;margin-bottom:4px;font-size:16px}button{flex-shrink:0}
+.money{font-size:29px;font-weight:650;margin:10px 0}
+.bar{background:#eaf1ee;border-radius:6px;margin:6px 0 14px;overflow:hidden}
+.bar i{height:9px;background:#288266;display:block}
+dialog{width:min(480px,94%);color:inherit}dialog::backdrop{background:#102e2866}
+dialog p,details p{margin:14px 0}dialog form{justify-content:flex-end;padding:18px 0 0}
+@media(max-width:760px){section{grid-template-columns:1fr}nav{gap:10px;font-size:13px}nav strong{width:100%}article,.hero,dialog{padding:16px}.row{gap:8px;flex-wrap:wrap}h1{font-size:23px}.hero h2{font-size:19px}button{padding:10px}.shortcuts{gap:6px}}
+
+[hidden]{display:none!important}
+nav a[aria-current],.topics a[aria-current]{color:#155b48;font-weight:700}
+#chat{width:min(1280px,96%);display:grid;grid-template-columns:200px minmax(0,1fr) 292px;gap:16px;align-items:start}
+.topics{display:grid;gap:8px;padding:12px 0}
+.topics a{padding:12px;border-radius:10px}
+.topics a[aria-current]{background:#dcece4}
+.topics small{display:block;margin:4px 0}
+.thread{display:flex;flex-direction:column;height:clamp(560px,calc(100dvh - 130px),860px)}
+#messages{flex:1;overflow:auto;padding:16px 6px 16px 0;margin:14px 0;border-block:1px solid #e3ebe6;overflow-wrap:anywhere}
+#messages p{margin-bottom:20px;white-space:pre-wrap}
+#messages p.mine{margin-left:auto;width:fit-content;max-width:88%;background:#e9f3ed;border-radius:14px 14px 2px 14px;padding:10px 16px}
+#messages b{display:block;color:#16664e;font-size:13px;margin-bottom:6px}
+#suggest{display:flex;gap:6px;flex-wrap:wrap}
+#suggest button{font-size:13px;padding:8px 10px;border-radius:20px}
+#send{border:1px solid #b4cfc1;border-radius:12px;margin:12px 0 6px;padding:4px;gap:4px}
+#send:focus-within{outline:2px solid #20775c}
+#send input{outline:none}
+#source{padding:20px}
+#source p{margin:14px 0}
+#source button,textarea{width:100%;margin-top:10px}
+textarea{font:inherit;padding:10px;border:1px solid #ccdcd5;border-radius:8px;resize:vertical}
+#draft{margin-top:16px;background:#edf6ef;border-color:#cbdfd4}
+#draft p{margin:10px 0}
+@media(max-width:1020px){
+#chat{grid-template-columns:1fr;max-width:740px;width:94%}
+.topics{display:flex;padding:0;flex-wrap:wrap}
+.topics a{padding:8px;font-size:14px}.topics small{display:none}
+.thread{height:clamp(470px,68dvh,740px)}
+#chat>*{min-width:0}
+}
+</style>
+<link rel="stylesheet" href="agents.css">
+<link rel="stylesheet" href="tasks.css">
+<link rel="stylesheet" href="memory.css">
+<link rel="stylesheet" href="research.css">
+<link rel="stylesheet" href="navigation.css">
+<link rel="stylesheet" href="execution.css">
+<link rel="stylesheet" href="inbox.css">
+<link rel="stylesheet" href="models.css">
+<link rel="stylesheet" href="workflow.css">
+<link rel="stylesheet" href="market.css">
+<aside id="sidebar">
+  <div class="identity"><span>◈ Invest</span><button id="collapseRail" aria-controls="rail" aria-expanded="true" aria-label="收起导航" title="收起导航">«</button></div>
+  <nav id="rail" aria-label="主导航"></nav>
+</aside>
+<header class="workspaceBar">
+  <strong>◈ Invest</strong><span id="crumb"></span>
+  <span class="sample">演示数据</span>
+</header>
+<main id="business" hidden></main>
+<main id="home">
+<div class="row"><h1>今日工作台</h1><small>12 月 30 日 · 16:30　虚构数据演示</small></div>
+<article class="hero">
+<small>✦　个人财务与投资助手</small>
+<h2 id="headline">发现一组可能关联的成交，等你核对。</h2>
+<form id="ask"><input aria-label="示例问题" placeholder="问问美团做 T、本月支出或复盘…" required><button class="primary">提问 ↑</button></form>
+<div class="shortcuts"><button>美团做 T 进度</button><button>支出为什么增加？</button><button>生成复盘草稿</button></div>
+<p id="answer" aria-live="polite"></p>
+</article>
+<section>
+<article>
+<div class="row"><h2>成交核对</h2><span class="tag" id="count">1 项待确认</span></div>
+<div class="item row"><div><b>美团-W · 03690</b><small>港股通账户 A　跨日买卖各 500 股</small><br><a href="#chat">在对话中查看 →</a></div><button class="primary" id="review">核对成交</button></div>
+<div class="item row"><a href="#inbox"><b>全部待办与消息 →</b></a><small id="homeInbox"></small></div>
+<div class="item row"><a href="#execution"><b>任务执行中心 →</b></a><small id="homeRun">规划一次复盘</small></div>
+<div class="item row"><a href="#market"><b>市场情报 →</b></a><small id="homeMarket"></small></div>
+<div class="item row"><h2>任务记录</h2><a href="#tasks">管理任务 →</a></div>
+<div id="taskNotice" hidden role="status"></div>
+<div class="item row"><span>16:30　做 T 配对检查</span><small id="status">已找到候选</small></div>
+<div class="item row"><span><a href="#expense">16:20　同期支出分析 →</a></span><small>已完成</small></div>
+<div class="item row"><span>16:10　财报分析</span><small>缺少上传文件，未执行</small></div>
+</article>
+<article>
+<div class="row"><h2>本月支出</h2><small>人民币</small></div>
+<div class="money">¥ 18,200</div>
+<div class="row"><small>12 月 1–30 日</small><b>较上期 +7.06%</b></div>
+<div class="bar"><i style="width:91%"></i></div>
+<div class="row"><small>11 月 1–30 日</small><b>¥ 17,000</b></div>
+<div class="bar"><i style="width:85%;background:#92baaa"></i></div>
+<details open><summary>多支出的 ¥ 1,200 来自哪里？</summary>
+<p>定投增加 ¥ 800，餐饮增加 ¥ 400。其他分类合计持平。</p>
+<small>依据两期分类汇总，定投按实际成交计入。</small></details>
+</article>
+</section>
+<footer>本地交互原型 · 同页切换保留操作，刷新重置。各业务示例数据独立。</footer>
+</main>
+
+<main id="chat" hidden>
+<aside class="topics" aria-label="切换会话">
+<a href="#chat">美团做 T<small>投资复盘 · 03690</small></a>
+<a href="#expense">12 月支出<small>财务分析 · 同期比较</small></a>
+<a href="#report">财报分析<small>研究 · 仅限上传文件</small></a>
+</aside>
+<article class="thread">
+<div class="row"><h2 id="topic"></h2><a href="#source">查看依据 ↓</a></div>
+<small>2026 年 12 月 30 日 16:30 · 虚构数据</small>
+<div id="messages" role="log" aria-label="当前会话" tabindex="0"></div>
+<div id="suggest"></div>
+<form id="send"><input aria-label="追问" maxlength="300" placeholder="输入问题或点选上方示例" required><button class="primary">发送 ↑</button></form>
+<small>预设问答 · 仅本页保留，刷新清空</small>
+</article>
+<aside>
+<article id="source" tabindex="-1">
+<h2>本次依据</h2>
+<div id="tradeData">
+<p><b>美团-W · 03690</b><br><small>港股通账户 A · 成交明细</small></p>
+<div class="item">12/29 10:12　卖出<br><b>500 股 × HK$98.50</b></div>
+<div class="item">12/30 14:06　买入<br><b>500 股 × HK$96.80</b></div>
+<p id="linkState" class="tag">待确认是否属于同一次做 T</p>
+<button class="primary" id="verify">核对成交</button>
+<p><a href="#execution">打开任务执行中心 →</a></p><div id="chatNotes"></div><a href="#memory">管理记忆 →</a>
+</div>
+<div id="expenseData">
+<p>人民币 · 各月 1–30 日</p>
+<div class="item row">12 月<b>¥18,200</b></div>
+<div class="item row">11 月<b>¥17,000</b></div>
+<p>定投 +¥800<br>餐饮 +¥400<br>其他分类合计持平</p>
+<small>来源为示例分类汇总。定投按实际成交计入。</small>
+</div>
+<div id="reportData"><p>已上传财报　0 份</p><small>仅使用你上传的原文。当前无法引用页码或提供分析，演示版未开放上传。</small></div>
+</article>
+<article id="draft" hidden tabindex="-1">
+<h2>做 T 复盘草稿</h2>
+<p>12/29–30 · 美团 500 股<br>毛价差 HK$850，净收益待核实。</p>
+<label>当时的计划和实际执行<textarea rows="3" placeholder="补充你的判断…" maxlength="600"></textarea></label>
+<small>仅本页暂存，刷新清空</small><small id="draftFeedback" role="status"></small>
+<button id="saveStudy">保存到研究与成果</button>
+</article>
+</aside>
+</main>
+<main id="market" hidden>
+  <div class="row"><h1>市场情报</h1><a href="#sources">管理数据源 →</a></div>
+  <p class="marketHint">虚构行情与事件 · 演示时间 2026/12/30 16:30 北京时间 · 不代表实际市场信息</p>
+  <div id="watchboard" aria-label="选择标的"></div>
+  <div class="marketGrid">
+    <article>
+      <div class="row"><h2 id="feedTitle"></h2><select id="feedType" aria-label="信息类型"><option>全部类型</option><option>公告</option><option>财报</option><option>研报</option><option>新闻</option><option>汇率</option></select></div>
+      <div id="marketFeed"></div>
+      <small>财报动态只用于提醒。财报分析仍须选择本人上传的原件。</small>
+    </article>
+    <aside>
+      <article>
+        <div class="row"><h2>行情快照</h2><span id="quoteBadge"></span></div>
+        <p id="quoteSource"></p>
+        <small id="quoteTimes"></small>
+        <button id="archiveQuote" class="primary">保存快照到研究与成果</button>
+        <small id="archiveHint"></small>
+      </article>
+      <article>
+        <h2>动态提醒</h2>
+        <label><input id="followMarket" type="checkbox"> 订阅此标的的新动态</label>
+        <button id="pushMarket">模拟收到一条动态</button>
+        <p id="pushResult" role="status"></p>
+        <a href="#inbox">查看站内消息 →</a>
+      </article>
+    </aside>
+  </div>
+</main>
+<main id="sources" hidden>
+  <div class="row"><h1>数据源管理</h1><a href="#market">返回市场情报 →</a></div>
+  <p class="marketHint">离线模拟 · 富途、平安证券仅作候选名称。以下点位、权限及延迟均为虚构，不接收密钥。</p>
+  <div class="marketGrid">
+    <article>
+      <h2>按品种配置报价</h2>
+      <div id="sourceTabs"></div>
+      <label>优先来源<select id="firstSource"></select></label>
+      <div id="quoteProviders"></div>
+      <label><input type="checkbox" id="allowFallback"> 主源异常或过期时，尝试已授权的备用源</label>
+      <small>主源未授权时停止，不自动切换。演示中报价落后目标时点超过 10 分钟视为过期。</small>
+    </article>
+    <aside>
+      <article class="routePanel">
+        <small>当前选用</small><h2 id="selectedSource"></h2>
+        <p id="sourceDecision" role="status"></p>
+        <a href="#market">查看行情快照 →</a>
+      </article>
+      <article>
+        <h2>其他信息来源</h2>
+        <p>公告、财报披露　公司公告栏</p>
+        <p>研报　示例研究机构</p>
+        <p>新闻　示例资讯台</p>
+        <small>这些是独立事件样例。报价切换不改变事件出处、已保存快照或账本金额。</small>
+      </article>
+    </aside>
+  </div>
+</main>
+<main id="workflow" hidden>
+  <div class="row"><h1>工作流编排</h1><a href="#execution">单次任务执行中心 →</a></div>
+  <p class="flowHint">月度综合复盘 · 虚构数据，模拟并行与费用。版本和记录仅在本页保留。</p>
+  <div class="flowLayout">
+    <article class="canvas">
+      <div class="row"><h2>12 月财务与投资复盘</h2><select id="flowVersion" aria-label="查看流程版本"></select></div>
+      <div class="diagram">
+        <div class="flowRoot">手动触发 · 2026/12/30</div>
+        <div class="fork"></div>
+        <div class="lanes">
+          <div>
+            <button data-node="finance"><small>01A · 财务助手</small><b>同期支出分析</b><span></span></button>
+            <div class="wire"></div>
+            <button data-node="threshold"><small>条件判断</small><b id="flowRule"></b><span></span></button>
+          </div>
+          <div>
+            <button data-node="trade"><small>01B · 投资助手</small><b>核对美团成交</b><span></span></button>
+            <div class="wire"></div>
+            <button data-node="pair"><small>本人确认</small><b>做 T 关联与价差</b><span></span></button>
+          </div>
+        </div>
+        <div class="fork merge"></div>
+        <button data-node="output"><small>02 · 本地汇总</small><b>生成综合报告</b><span></span></button>
+      </div>
+      <div id="nodeInfo"></div>
+    </article>
+    <aside>
+      <article>
+        <h2>流程规则</h2>
+        <fieldset id="flowFields">
+          <label>支出增加达到以下金额时展开分类
+            <select id="flowLimit"><option value="500">¥500</option><option value="1000" selected>¥1,000</option><option value="1500">¥1,500</option></select>
+          </label>
+          <label>拒绝做 T 关联时
+            <select id="flowDecline"><option value="stop">终止整份报告</option><option value="omit">只输出财务部分</option></select>
+          </label>
+          <label><input type="checkbox" id="flowNotice" checked> 完成后发送站内通知</label>
+        </fieldset>
+        <button id="saveFlow">保存为新版本</button>
+        <small id="versionHint"></small>
+      </article>
+      <article>
+        <div class="row"><h2 id="flowState" role="status"></h2><a href="#models">模型与费用</a></div>
+        <p id="flowReason"></p>
+        <div id="flowButtons"></div>
+        <small id="flowCharge"></small>
+        <details id="flowTrace"><summary>执行明细</summary><div id="flowEvents"></div></details>
+      </article>
+    </aside>
+  </div>
+  <article><h2>运行历史</h2><div id="flowHistory"></div></article>
+</main>
+<main id="execution" hidden>
+  <div class="row"><h1>任务执行中心</h1><div><a href="#workflow">工作流编排</a>　<a href="#tasks">管理定时任务 →</a></div></div>
+  <p class="executionHint">按预设目标模拟规划与执行 · 虚构数据，仅本页保留，不会发出真实请求</p>
+  <div class="runGrid">
+    <div>
+      <article class="runBanner">
+        <label>任务目标
+          <select id="runGoal">
+            <option>复盘美团近三个月的做 T 操作</option>
+            <option>分析本月支出比上月同期增加的原因</option>
+          </select>
+        </label>
+        <div class="row"><span id="runScope"></span><span id="runCounter"></span></div>
+        <progress id="runProgress" aria-label="执行进度"></progress>
+        <div class="runOptions">
+          <label id="reportOption"><input type="checkbox" id="includeReport" checked> 同时核对上传财报</label>
+          <label>单次预算 <select id="runBudget"><option value="50">¥0.50</option><option value="10">¥0.10</option><option value="100">¥1.00</option></select></label>
+        </div>
+      </article>
+      <article>
+        <div class="row"><h2>执行计划</h2><span id="planState"></span></div>
+        <div id="planSteps"></div>
+      </article>
+    </div>
+    <aside>
+      <article>
+        <small>当前任务</small>
+        <h2 id="runState" role="status"></h2>
+        <p id="runInfo"></p>
+        <div id="runActions"></div>
+        <p id="runSpend"></p>
+        <label id="faultLabel"><input type="checkbox" id="runFault"> 模拟下一次工具调用超时</label>
+        <small>总成本包含工具与报告。<a href="#models">查看模型费用 →</a></small>
+      </article>
+      <article>
+        <h2>执行记录</h2>
+        <div id="runLog"></div>
+      </article>
+    </aside>
+  </div>
+</main>
+<main id="research" hidden>
+  <div class="row">
+    <div><h1>研究与成果</h1><small>虚构样例 · 新版本仅在本页保留，刷新前可导出</small></div>
+    <button id="exportStudy">导出当前版本 ↓</button>
+  </div>
+  <div class="studies">
+    <aside>
+      <input id="studyQuery" type="search" aria-label="查找报告" placeholder="搜索报告或标的">
+      <div id="studyList"></div>
+    </aside>
+    <article id="paper">
+      <div class="row"><small id="studyType"></small><select id="edition" aria-label="查看报告版本"></select></div>
+      <h2 id="studyTitle"></h2>
+      <small id="cutoff"></small>
+      <div id="finding"></div>
+      <h3>当时的事实</h3><p id="facts"></p>
+      <details id="footnotes"><summary>查看依据</summary><div id="evidence"></div></details>
+      <h3>判断与局限</h3><p id="interpretation"></p>
+      <div id="personal"><h3>我的复盘</h3><p id="comment"></p></div>
+      <details id="changes"><summary>与上一版对比</summary><div id="diff"></div></details>
+      <div class="row paperActions"><a id="studyLink"></a><button id="reviseStudy">补充复盘</button></div>
+      <form id="revision" hidden>
+        <label>本次补充<textarea maxlength="600" required rows="3" placeholder="记录新判断或实际执行情况"></textarea></label>
+        <div class="row"><button type="button" id="discardRevision">取消</button><button class="primary">保存为新版本</button></div>
+      </form>
+      <small id="studyMessage" role="status"></small>
+    </article>
+    <aside>
+      <article id="followup">
+        <h2>假设跟踪</h2>
+        <p id="hypothesis"></p>
+        <small id="baseline"></small>
+        <div id="observed"></div>
+        <form id="assess">
+          <label>我的验证结论<select id="verdict" required><option value="">请选择</option><option>得到支持</option><option>受到质疑</option><option>证据不足</option></select></label>
+          <label>判断依据<textarea required rows="3" maxlength="300" placeholder="说明事实与预期的差异"></textarea></label>
+          <button class="primary">追加验证记录</button>
+        </form>
+        <div id="assessmentLog" aria-live="polite"></div>
+      </article>
+    </aside>
+  </div>
+</main>
+<main id="memory" hidden>
+  <div class="row">
+    <div><h1>记忆与知识库</h1><small>虚构样例 · 保留在当前页面，刷新清空。请勿输入真实财务信息。</small></div>
+    <button class="primary" id="writeNote">＋ 手动记录</button>
+  </div>
+  <div id="shelves" aria-label="知识库分区">
+    <button data-page="review">待确认</button><button data-page="saved">我的记忆</button>
+    <button data-page="history">历史记录</button><button data-page="reports">财报知识库</button>
+  </div>
+  <div class="library">
+    <div>
+      <article id="intake">
+        <div class="row"><h2>从原话提取</h2><small>示例对话 · 12 月 30 日</small></div>
+        <blockquote>我看好美团的长期竞争优势。以后美团做 T 最多用五分之一仓位。今天可能再看看行情。</blockquote>
+        <div class="row"><small>固定样例 · 跳过临时意图</small><button id="extract">模拟提取</button></div>
+      </article>
+      <div class="row" id="noteFilters">
+        <input id="findNote" type="search" aria-label="搜索记忆" placeholder="搜索内容或来源">
+        <select id="noteType" aria-label="按类型筛选"><option>全部类型</option><option>投资逻辑</option><option>个人偏好</option><option>复盘经验</option><option>个人规则</option><option>行为观察</option></select>
+      </div>
+      <p id="notice" role="status"></p>
+      <div id="noteList"></div>
+      <article id="documents" hidden>
+        <h2>财报知识库</h2>
+        <p>当前未上传财报。以下为独立的虚构文档样例，仅展示引用方式。</p>
+        <label>选择报告范围<select id="period"><option>示例公司 · 两期对比</option><option>2026 年中报</option><option>2025 年中报</option></select></label>
+        <div id="citations"></div>
+        <small>分析范围只含选定原文，不读取个人记忆、行情或新闻。样例不会进入研究助手或定时任务。</small>
+      </article>
+    </div>
+    <aside>
+      <article>
+        <h2>引用预览</h2>
+        <p>投资助手 · 美团 03690</p>
+        <label><input type="checkbox" id="shareNotes"> 允许在美团对话中引用</label>
+        <div id="references"></div>
+        <a href="#chat">前往对话查看依据 →</a>
+      </article>
+      <article>
+        <h2>记忆使用规则</h2>
+        <p>候选内容需逐条确认。规则替换后，旧版本可在历史中查看。</p>
+        <small>行为统计仅供参考，不自动成为个人规则。停用后不再参与新引用。</small>
+      </article>
+    </aside>
+  </div>
+</main>
+<main id="agents" hidden>
+  <div class="row">
+    <div><h1>Agent 与工具</h1><small>配置演示 · 修改仅用于本页试运行，刷新重置，不影响真实账本或示例对话</small></div>
+    <button id="duplicate">＋ 复制为新助手</button>
+  </div>
+  <div class="studio">
+    <aside>
+      <h2>我的助手</h2>
+      <div id="roster"></div>
+      <details><summary>工具接入</summary>
+        <p>内置工具使用示例数据。外部 MCP 服务未连接，不发送数据。</p>
+        <p>记忆引用请在记忆与知识库设置。此处不收集密钥。</p>
+      </details>
+    </aside>
+    <article>
+      <div class="row"><h2>角色设置</h2><label><input type="checkbox" id="enabled"> 启用演示助手</label></div>
+      <div class="fields">
+        <label>助手名称<input type="text" id="agentName" maxlength="20"></label>
+        <label>主模型（模拟）<select id="model"><option>标准模型</option><option>轻量模型</option><option>推理模型</option></select></label>
+      </div>
+      <label>角色指令<textarea id="instruction" maxlength="400" rows="3"></textarea></label>
+      <small>主模型同步至内置助手的报告模拟。<a href="#models">配置备用模型和费用 →</a></small>
+      <div class="row toolsTitle"><h2>技能与工具</h2><small id="scope"></small></div>
+      <p id="skill"></p>
+      <div id="permissions"></div>
+      <label><input id="pageHelp" type="checkbox"> 允许页内助手核对当前页面</label>
+      <small>内置助手适用。仅在本地解释页面已有字段和预填草稿，不获取其他账户的记录。</small>
+      <small id="boundary"></small>
+      <details><summary>固定限制</summary>仅访问本人授权范围。禁止自动下单、修改原始成交及跨账户读取。财报分析只能引用上传文件。</details>
+    </article>
+    <aside>
+      <article>
+        <h2>试运行</h2>
+        <label>示例任务<select id="scenario"></select></label>
+        <div id="outcome" aria-live="polite"></div>
+        <button class="primary" id="runDemo">模拟执行</button>
+        <small>仅检查开关和依赖，不调用模型。</small>
+      </article>
+      <article>
+        <div class="row"><h2>试运行记录</h2><small id="runs"></small></div>
+        <div id="runHistory" aria-live="polite"></div>
+        <small>当前助手最近 5 次 · 消耗 0 tokens · ¥0.00</small>
+      </article>
+    </aside>
+  </div>
+</main>
+<dialog aria-labelledby="title">
+<h2 id="title">核对做 T 关联</h2>
+<p>美团-W　03690 · 港股通账户 A</p>
+<div class="item row"><small>12/29 10:12　卖出</small><b>500 股 × HK$98.50</b></div>
+<div class="item row"><small>12/30 14:06　买入</small><b>500 股 × HK$96.80</b></div>
+<p id="pairAmount">匹配 500 股，毛价差 HK$850.00。<br>费用待核实，暂无法计算净收益。</p>
+<small>同账户、同标的、数量相同。请确认两笔成交属于同一次操作。关联仅用于复盘，不新增成交或重复计入收益。</small>
+<form method="dialog"><button id="cancel">暂不处理</button><button id="rejectPair">拒绝关联</button><button class="primary" id="confirm">确认关联</button></form>
+</dialog>
+<main id="inbox" hidden>
+  <div class="row"><h1>待办与消息</h1><small>本页演示 · 仅本人处理，刷新重置</small></div>
+  <div class="inboxLayout">
+    <div>
+      <div id="queues" aria-label="切换列表">
+        <button data-queue="pending">待我确认</button>
+        <button data-queue="history">已处理</button>
+        <button data-queue="alerts">消息</button>
+      </div>
+      <div class="row" id="inboxTools">
+        <select id="itemFilter" aria-label="筛选业务"><option>全部业务</option><option>做 T 关联</option><option>个人记忆</option></select>
+        <label hidden id="onlyNew"><input id="unreadOnly" type="checkbox"> 只看未读</label>
+        <button id="readAll" hidden>全部标为已读</button>
+      </div>
+      <div id="inboxItems"></div>
+    </div>
+    <aside>
+      <article class="queueOverview">
+        <small>当前待确认</small><strong id="pendingNumber"></strong>
+        <p id="pendingParts"></p>
+      </article>
+      <article><h2>处理说明</h2>
+        <p>同一组成交只需核对一次。拒绝关联会结束等待这组确认的复盘，不修改原成交。</p>
+        <p>保存记忆前可编辑内容。规则有变更时，请对照原版本逐条确认。</p>
+        <small>读消息不会批准申请。任务记录保留执行当时的状态。</small>
+      </article>
+    </aside>
+  </div>
+</main>
+<dialog id="memoryReview" aria-label="核对候选记忆">
+  <div class="row"><b>核对候选记忆</b><button id="laterNote">稍后处理</button></div>
+  <div id="reviewBody"></div>
+  <small id="noteError" role="status"></small>
+</dialog>
+<main id="models" hidden>
+  <div class="row"><h1>模型与费用</h1><a href="#execution">前往任务执行中心 →</a></div>
+  <p class="modelHint">本地演示 · 供应商、单价和用量均为虚构值，不接收真实密钥，不发送数据。刷新重置。</p>
+  <article class="meterCard">
+    <div><small>12 月模拟费用</small><strong id="monthSpend"></strong><progress id="monthBar" aria-label="月度预算使用率"></progress></div>
+    <div><small>今日模拟费用</small><strong id="daySpend"></strong><span id="dayLeft"></span></div>
+    <div><small>本月模型调用</small><strong id="callCount"></strong><span id="tokenTotal"></span></div>
+  </article>
+  <div class="modelLayout">
+    <div>
+      <article>
+        <div class="row"><h2>助手分配</h2><a href="#agents">助手与工具 →</a></div>
+        <div id="modelAgents"></div>
+        <div class="modelFields">
+          <label>主模型<select id="primaryModel"></select></label>
+          <label>备用模型<select id="backupModel"></select></label>
+        </div>
+        <p id="modelScope"></p>
+        <small>仅主模型不可用时尝试备用。授权不足或预算超限时直接停止。</small>
+      </article>
+      <article>
+        <h2>供应商与数据授权</h2>
+        <small>每千 Token 单价 · 启用与凭证状态对所有助手生效，外发授权仅限当前助手。</small>
+        <div id="providerList"></div>
+      </article>
+    </div>
+    <aside>
+      <article>
+        <h2>预算上限</h2>
+        <div class="modelFields">
+          <label>每月（元）<input id="monthCap" type="number" min="0" max="99999" step="0.01" value="10" required></label>
+          <label>每日（元）<input id="dayCap" type="number" min="0" max="99999" step="0.01" value="2" required></label>
+          <label>助手每月（元）<input id="agentCap" type="number" min="0" max="99999" step="0.01" value="1" required></label>
+          <label>单次（元）<input id="callCap" type="number" min="0" max="99999" step="0.01" value="0.50" required></label>
+        </div>
+        <p id="agentSpend"></p>
+        <small>修改即时生效。月度达到 80% 时提醒，用尽后阻止新增调用。</small>
+      </article>
+      <article>
+        <h2>费用试算</h2>
+        <div class="modelFields">
+          <label>输入 Token<select id="modelInput"><option>1000</option><option selected>4000</option><option>12000</option></select></label>
+          <label>输出 Token<select id="modelOutput"><option selected>1000</option><option>2000</option><option>4000</option></select></label>
+        </div>
+        <div id="pricePreview" aria-live="polite"></div>
+        <button class="primary" id="testModel">模拟调用</button>
+        <small id="testReceipt" role="status"></small>
+      </article>
+    </aside>
+  </div>
+  <article><div class="row"><h2>调用明细</h2><small>最近 10 条 · 拦截不计费 · 实际费用 ¥0</small></div><div id="modelHistory"></div></article>
+</main>
+<main id="tasks" hidden>
+  <div class="row">
+    <div><h1>自动化任务</h1><small>演示时钟　2026/12/30 16:30 北京时间 · 刷新重置，不会后台运行</small></div>
+    <button class="primary" id="newJob">＋ 新建任务</button>
+  </div>
+  <div class="jobs">
+    <aside><div class="row"><h2>任务列表</h2><small id="jobCount"></small></div><div id="jobList"></div></aside>
+    <div>
+      <article>
+        <div class="row"><h2 id="jobTitle"></h2><button id="pauseJob"></button></div>
+        <div class="schedule"><small>下次触发</small><strong id="nextRun"></strong><span id="triggerRule"></span></div>
+        <div class="jobLine"><b>执行助手</b><a id="jobAgent" href="#agents"></a></div>
+        <div class="jobLine"><b>执行前检查</b><span id="jobCheck"></span></div>
+        <div class="jobLine"><b>单次预算</b><span id="jobCost"></span></div>
+        <div class="jobLine"><b>结果通知</b><span id="jobNotify"></span></div>
+        <div class="row jobActions">
+          <label><input type="checkbox" id="timeoutJob"> 模拟一次服务超时</label>
+          <button class="primary" id="runJob">模拟触发</button>
+        </div>
+        <small>仅模拟一次触发，不推进时钟。超时后可手动重试一次，每次都重新检查授权。</small>
+      </article>
+      <article aria-live="polite">
+        <div class="row"><h2>执行记录</h2><small>最近 5 次 · 实际费用 ¥0</small></div>
+        <div id="jobLog"></div>
+      </article>
+    </div>
+  </div>
+</main>
+<dialog id="jobEditor" aria-labelledby="editTitle">
+  <h2 id="editTitle">新建任务</h2>
+  <form id="jobForm">
+    <label>用一句话描述（可选）<input id="phrase" placeholder="每天 18:30 分析支出"></label>
+    <small>支持“每天 HH:MM 分析支出”“每天 HH:MM 核对做T”或“上传财报后分析”。</small>
+    <button type="button" id="parseJob">填入规则</button>
+    <small id="parseNote" role="status"></small>
+    <label>任务类型<select id="jobKind"><option>核对美团做 T</option><option>分析同期支出</option><option>比较两期财报</option></select></label>
+    <label>触发条件<select id="jobWhen"><option value="day">每天（北京时间）</option><option value="file">上传财报后</option><option value="after">同期支出分析完成后</option></select></label>
+    <label id="timeLabel">执行时间<input id="jobTime" type="time" value="18:30" required></label>
+    <label>单次预算上限（元）<input id="jobLimit" type="number" min="0" max="100" step="0.01" value="0.50" required></label>
+    <label><input id="notifyJob" type="checkbox" checked> 在工作台显示最新结果</label>
+    <div id="jobPreview" aria-live="polite"></div>
+    <div class="row"><button type="button" id="cancelJob">取消</button><button class="primary">确认创建</button></div>
+  </form>
+</dialog>
+
+<nav id="dock" aria-label="常用入口">
+  <button id="morePages" aria-haspopup="dialog" aria-controls="drawer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>更多</button>
+</nav>
+<dialog id="drawer" aria-label="全部功能">
+  <div class="row"><b>全部功能</b><button>关闭</button></div>
+  <nav aria-label="全部导航"></nav>
+</dialog>
+<script src="navigation.js"></script>
+<script>
+const get = selector => document.querySelector(selector);
+const dialog = get('dialog');
+let linked = false;
+let rejected = false;
+let homeQuerySeq = 0;
+// HTTPS 下的支出助手使用服务端授权和计算；本地静态文件仍是演示。
+async function queryExpenseAssistant(){
+  const pieces=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Shanghai',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date()).map(x=>[x.type,x.value]));
+  const asOf=`${pieces.year}-${pieces.month}-${pieces.day}`;
+  try {
+    const response=await fetch('/api/assistant/finance/expense-comparison?'+new URLSearchParams({asOf}),{credentials:'same-origin',cache:'no-store'});
+    if (!response.ok) return response.status===401?'登录已失效，请重新登录。':response.status===403?'财务助手尚未启用或权限不足，请在财务概览检查授权。':'同期支出查询暂时不可用。';
+    const data=await response.json();
+    const money=value=>value==null?'未记录':'¥ '+value.replace(/(\.\d*?)0+$/,'$1').replace(/\.$/,'');
+    const change=data.percentStatus==='AVAILABLE'?`较上月同期 ${money(data.deltaAmount)}（${data.deltaPercent}%）`:data.percentStatus==='ZERO_BASE'?'上期为零，无法计算比例':'至少一期未记录，无法比较';
+    return `已登记人民币支出：${data.current.start} 至 ${data.current.end} ${money(data.current.amount)}；上月同期 ${money(data.previous.amount)}。${change}。包含固定计划，定投成交尚未接入，不能推断变化原因。`;
+  } catch (_) { return '同期支出查询连接失败，请稍后重试。'; }
+}
+function respond(question) {
+  const sequence=++homeQuerySeq;
+  if (/支出/.test(question) && location.protocol==='https:') {
+    get('#answer').textContent='正在查询…';
+    queryExpenseAssistant().then(result=>{if(sequence===homeQuerySeq) get('#answer').textContent=result;});
+    return;
+  }
+  const agent = window.taskAssistants[/支出/.test(question) ? 1 : 0];
+  const [permission, reason] = agent.check(/支出/.test(question) ? 0 : 1);
+  if (['助手已停用','权限不足'].includes(permission)) {
+    get('#answer').textContent = permission+'。'+reason;
+    return;
+  }
+  let answer = '演示仅支持做 T、支出和复盘，请选择上方示例。';
+  if (/支出/.test(question)) {
+    answer = '12 月前 30 天比 11 月同期多支出 ¥ 1,200，其中定投占增量的三分之二，餐饮占三分之一。';
+  } else if (/复盘/.test(question)) {
+    answer = linked ? '复盘草稿｜美团跨日做 T 已匹配 500 股，毛价差 HK$850。待补充交易费用、操作理由及是否按计划执行。' : '复盘草稿｜两笔美团成交的关联尚未确认，暂不统计做 T 结果。请先核对成交。';
+  } else if (/美团|做\s*t/i.test(question)) {
+    answer = linked ? '已关联 500 股，费用待核实。可在下方查看关联或生成复盘草稿。' : '有一组跨日成交待核对。仅凭数量相同无法确定交易意图，请在下方核对。';
+  }
+  if(rejected && !/支出/.test(question)) answer='已拒绝关联，保留原成交，不统计做 T 结果。';
+  get('#answer').textContent = answer;
+}
+get('#ask').onsubmit = event => {
+  event.preventDefault();
+  respond(get('input').value);
+};
+document.querySelectorAll('.shortcuts button').forEach(button => {
+  button.onclick = () => respond(button.textContent);
+});
+get('#review').onclick = () => dialog.showModal();
+get('#confirm').onclick = () => decidePair(true);
+get('#rejectPair').onclick = () => decidePair(false);
+function decidePair(approve){
+  if(linked || rejected) return;
+  linked = approve;
+  rejected = !approve;
+  get('#rejectPair').hidden = true;
+  get('#headline').textContent = '美团成交已关联，可以生成复盘草稿。';
+  get('#answer').textContent = '';
+  get('#count').textContent = '0 项待确认';
+  get('#review').textContent = '查看关联';
+  get('#status').textContent = '已确认关联';
+  get('#title').textContent = '已关联的成交';
+  get('dialog > small').textContent = '关联仅用于复盘，原成交与账本收益保持不变。';
+  get('#confirm').hidden = true;
+  get('#cancel').textContent = '关闭';
+  get('#linkState').textContent = '已确认关联 500 股';
+  get('#verify').textContent = '查看关联';
+  if(rejected){
+    get('#headline').textContent='这组成交已保留为两笔独立记录。';
+    get('#review').textContent=get('#verify').textContent='查看处理结果';
+    get('#status').textContent=get('#linkState').textContent='已拒绝关联';
+    get('#title').textContent='未关联的成交';
+    get('#pairAmount').textContent='未匹配，不统计做 T 价差。';
+  }
+  addMessage('chat',linked?'已确认关联 500 股。原成交和账本收益没有变化。':'已拒绝关联，原成交保持不变。');
+  window.dispatchEvent(new Event('pair-decided'));
+  if (active === 'chat') renderThread();
+};
+
+// Each topic keeps its own page-local history. Only the shared confirmation dialog changes the pairing.
+const sessions = {
+  chat: {title:'美团跨日做 T', prompts:['为什么建议配对？','净收益是多少？','生成复盘草稿'],
+    history:[['我','帮我核对这两笔美团成交。'],['投资助手','卖出和买回各 500 股，价格相差 HK$1.70。若属于同一次操作，毛价差为 HK$850。\n\n交易费用缺失，暂时无法计算净收益。请核对原始成交和当时的操作意图。']]},
+  expense: {title:'12 月支出分析',prompts:['支出为什么增加？','扣除定投增量呢？'],
+    history:[['我','本月和上月同期相比怎么样？'],['财务助手','本月前 30 天支出 ¥18,200，比上月同期增加 ¥1,200（7.06%）。其中 ¥800 来自定投增加。']]},
+  report: {title:'财报分析',prompts:['对比最近两期财报','需要哪些资料？'],
+    history:[['研究助手','当前没有上传财报，分析尚未执行。不会用网络资料代替财报原文。']]}
+};
+if(location.protocol==='https:'){
+  sessions.expense.history=[['系统','支出对话查询本人已登记的人民币支出；请先在财务概览配置服务端授权。']];
+  get('#expenseData').textContent='统计结果按北京时间当日获取；分类归因和定投成交尚未接通。';
+}
+let active;
+function addMessage(topic,text,author='投资助手'){
+  sessions[topic].history.push([author,text]);
+}
+function renderThread(){
+  const session = sessions[active];
+  get('#topic').textContent = session.title;
+  const log = get('#messages');
+  log.replaceChildren();
+  for(const [author,text] of session.history){
+    const line = document.createElement('p');
+    if(author === '我') line.className = 'mine';
+    else {
+      const label = document.createElement('b');
+      label.textContent = '✦　'+author;
+      line.append(label);
+    }
+    line.append(text);
+    log.append(line);
+  }
+  get('#suggest').replaceChildren();
+  for(const prompt of session.prompts){
+    const button = document.createElement('button');
+    button.textContent = prompt;
+    button.onclick = () => askTopic(prompt);
+    get('#suggest').append(button);
+  }
+  log.scrollTop = log.scrollHeight;
+}
+function askTopic(question){
+  addMessage(active,question,'我');
+  if(active==='expense' && location.protocol==='https:'){
+    const topic=active;
+    renderThread();
+    queryExpenseAssistant().then(result=>{addMessage(topic,result,'财务助手');if(active===topic) renderThread();});
+    return;
+  }
+  const agent = window.taskAssistants[active === 'report' ? 2 : active === 'expense' ? 1 : 0];
+  const [permission, reason] = agent.check(active === 'chat' ? 1 : 0);
+  if (['助手已停用','权限不足'].includes(permission)) {
+    addMessage(active,permission+'。'+reason, '系统');
+    renderThread();
+    return;
+  }
+  let result = '此会话仅演示下方问题，请选择一个继续。';
+  if(active === 'report'){
+    result = '请准备同一公司、可比期间的两份完整财报。当前没有原文，无法给出跨期结论。';
+  }else if(active === 'expense'){
+    if(/定投/.test(question)) result = '扣除定投增加的 ¥800 后，其他支出净增 ¥400，来自餐饮。';
+    else if(/增加|支出/.test(question)) result = '定投增加 ¥800，餐饮增加 ¥400，合计 ¥1,200。其他分类合计持平。';
+  }else if(rejected){
+    result='已拒绝这组关联，不生成做 T 草稿或配对收益。';
+  }else if(/复盘|草稿/.test(question)){
+    result = linked ? '已整理复盘草稿。请补充当时的计划与执行情况。' : '请先核对成交并确认关联，再生成复盘草稿。';
+    if(linked){
+      sessions.chat.hasDraft = true;
+      get('#draft').hidden = false;
+      get('#draft').focus();
+    }
+  }else if(/净收益|费用/.test(question)){
+    result = '缺少双方交易费用和结算明细，净收益未知。毛价差计算为 (98.50 − 96.80) × 500 = HK$850。';
+  }else if(/配对|关联/.test(question)){
+    result = linked ? '你已确认这两笔成交属于同一次做 T。' : '两笔成交的账户、股票和数量一致，方向相反。也可能是两次独立决策，因此需要你确认。';
+  }
+  addMessage(active,result,active === 'report' ? '研究助手' : active === 'expense' ? '财务助手' : '投资助手');
+  renderThread();
+}
+get('#verify').onclick = () => dialog.showModal();
+get('#send').onsubmit = event => {
+  event.preventDefault();
+  const input = get('#send input');
+  if(input.value.trim()) askTopic(input.value.trim());
+  input.value = '';
+};
+get('a[href="#source"]').onclick = event => {
+  event.preventDefault();
+  get('#source').focus();
+  get('#source').scrollIntoView({block:'nearest'});
+};
+function route(){
+  const key = location.hash.slice(1);
+  if(active) sessions[active].input = get('#send input').value;
+  active = Object.hasOwn(sessions,key) ? key : null;
+  const embedded = navigation.show(active ? 'chat' : key);
+  const managing = key === 'agents';
+  get('#agents').hidden = !managing;
+  get('#tasks').hidden = key !== 'tasks';
+  get('#memory').hidden = key !== 'memory';
+  get('#research').hidden = key !== 'research';
+  get('#execution').hidden = key !== 'execution';
+  get('#inbox').hidden = key !== 'inbox';
+  get('#models').hidden = key !== 'models';
+  get('#workflow').hidden = key !== 'workflow';
+  get('#market').hidden = key !== 'market';
+  get('#sources').hidden = key !== 'sources';
+  const panel = key === 'market' || key === 'sources' || key === 'workflow' || key === 'models' || key === 'inbox' || key === 'execution' || embedded || managing || key === 'tasks' || key === 'memory' || key === 'research';
+  get('#home').hidden = panel || !!active;
+  get('#chat').hidden = !active;
+  document.querySelectorAll('.topics a').forEach(a => {
+    const current = active;
+    if(a.hash === '#'+current) a.setAttribute('aria-current','page');
+    else a.removeAttribute('aria-current');
+  });
+  if(active){
+    get('#send input').value = sessions[active].input || '';
+    get('#tradeData').hidden = active !== 'chat';
+    get('#expenseData').hidden = active !== 'expense';
+    get('#reportData').hidden = active !== 'report';
+    get('#draft').hidden = active !== 'chat' || !sessions.chat.hasDraft;
+    renderThread();
+  }
+  window.scrollTo(0,0);
+}
+window.addEventListener('hashchange',route);
+route();
+</script>
+<script src="inbox.js"></script>
+<script src="agents.js"></script>
+<script src="tasks.js"></script>
+<script src="memory.js"></script>
+<script src="research.js"></script>
+<script src="models.js"></script>
+<script src="execution.js"></script>
+<script src="workflow.js"></script>
+<script src="market.js"></script>
+<link rel="stylesheet" href="finance-assistant-panel.css">
+<script src="finance-assistant-panel.js"></script>
+</html>

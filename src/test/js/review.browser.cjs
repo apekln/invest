@@ -1,0 +1,31 @@
+// 复用收支和余额回归的合成数据，验证概览口径、图表隐藏及按月保存。
+const assert = require('node:assert/strict');
+module.exports = async function verifyReview(page) {
+  await page.evaluate(() => { location.hash = 'dashboard'; });
+  const frame = page.frameLocator('iframe[src*="dashboard.html"]');
+  const field = id => frame.locator('#' + id);
+  await field('monthSurplus').filter({hasText:'4,984.35'}).waitFor();
+  assert.match(await field('categoryChart').innerText(),/用餐/);
+  const today = await field('asOf').inputValue();
+  await field('facts').fill('合成月度事实');
+  await field('plan').fill('下月核对');
+  await field('saveReview').click();
+  await field('reviewStatus').filter({hasText:'已保存'}).waitFor();
+  await field('toggle').click();
+  assert.equal(await field('categoryChart').isVisible(),false);
+  assert.equal(await field('reviewFields').isVisible(),false);
+  assert.equal(await field('netSum').isVisible(),false);
+  await field('toggle').click();
+  await field('asOf').fill('2024-12-31');
+  await field('netSum').filter({hasText:'108,987.5'}).waitFor();
+  assert.equal(await field('facts').inputValue(),'');
+  await page.setViewportSize({width:375,height:760});
+  await field('asOf').fill(today);
+  await field('reviewStatus').filter({hasText:'第 1 版'}).waitFor();
+  assert.equal(await field('facts').inputValue(),'合成月度事实');
+  assert.equal(await field('plan').inputValue(),'下月核对');
+  await field('judgment').fill('独立判断');
+  await field('saveReview').click();
+  await field('reviewStatus').filter({hasText:'第 2 版'}).waitFor();
+  console.log('Dashboard totals, masked chart, balance cutoff and review history passed');
+};

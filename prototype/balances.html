@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>账户与月度余额 · Invest</title>
+<script src="session.js"></script>
+<style>
+/* 账户分组与金额卡片在窄屏切换为单列，长账户名允许换行。 */
+*{box-sizing:border-box}
+body{margin:0;background:#f4f6f4;color:#193b34;font:15px/1.55 system-ui,"PingFang SC",sans-serif}
+main{max-width:1200px;margin:auto;padding:clamp(14px,3vw,36px)}
+h1,h2,h3,p{margin:0}h1{font-size:25px}h2{font-size:18px;margin:20px 0 10px}h3{font-size:15px}
+p,small{color:#536c63;font-size:13px}button,input,select{font:inherit;border-radius:9px;min-height:44px;padding:8px 12px;border:1px solid #c6d5ce;background:white;color:inherit;max-width:100%}
+button{cursor:pointer}button:disabled{opacity:.55;cursor:default}.primary{background:#165c48;color:white;border-color:#165c48}
+.bar,.actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.bar{justify-content:space-between}
+.totals,.groups,.fields{display:grid;gap:14px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.totals{grid-template-columns:repeat(3,minmax(0,1fr));margin:16px 0 8px}
+.totals div,article{background:white;border:1px solid #dee7e1;border-radius:14px;padding:16px;overflow-wrap:anywhere}
+.totals b{display:block;font-size:clamp(18px,2vw,24px);font-variant-numeric:tabular-nums}
+.totals div:last-child{background:#e7f3eb}
+article{margin:10px 0}article .bar{margin-top:12px}article:first-of-type{margin-top:10px}
+.groupTitle{margin:16px 0 4px;font-size:14px;color:#577067}
+.state{color:#93550b;background:#fff3de;padding:4px 9px;border-radius:8px;font-size:13px}
+.done{background:#e7f3eb;color:#155942}
+dialog{color:inherit;border:none;border-radius:18px;padding:24px;width:min(94vw,530px);max-height:92dvh}
+dialog::backdrop{background:#112f2870}dialog h2{margin:0 0 12px}dialog p{margin:10px 0}
+label{display:block;font-size:14px;margin:8px 0;min-width:0}input,select{display:block;width:100%;margin-top:4px}
+input[type=month]{width:auto}label input[type=month]{width:100%}
+dialog .actions{justify-content:flex-end;margin-top:16px}
+[role=status]{min-height:20px;color:#8f4a19;margin:8px 0}
+[hidden]{display:none!important}
+@media(max-width:680px){.groups,.fields{grid-template-columns:1fr;gap:3px}.totals{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.totals div:last-child{grid-column:1/-1}.totals div{padding:12px}dialog{padding:16px}}
+</style>
+</head>
+<body>
+<header hidden></header>
+<main>
+  <div class="bar"><h1>账户与月度余额</h1><div class="actions">
+    <input id="month" aria-label="账本月份" type="month" min="1000-01" required>
+    <button id="refresh">刷新</button><button class="primary" id="newAccount" disabled>新增账户</button>
+  </div></div>
+  <p>人民币 · 仅汇总本月已确认余额。上月金额需逐户核对，缺失时请手工填写。</p>
+  <div id="message" role="status"></div>
+  <section id="report" hidden>
+    <div class="totals">
+      <div><small>已确认资产</small><b id="assets"></b></div>
+      <div><small>已确认负债</small><b id="liabilities"></b></div>
+      <div><small>已登记账户净资产</small><b id="net"></b></div>
+    </div>
+    <p id="progress"></p>
+    <div class="groups">
+      <section><h2>资产</h2><div id="assetList"></div></section>
+      <section><h2>负债</h2><div id="debtList"></div></section>
+    </div>
+  </section>
+</main>
+<!-- 两个对话框分离账户资料和逐月确认，防止保存账户时意外确认余额。 -->
+<dialog id="accountDialog" aria-labelledby="accountTitle">
+  <form id="accountForm" autocomplete="off">
+    <h2 id="accountTitle">新增账户</h2>
+    <label>类别<select id="kind"></select></label>
+    <label id="bankLabel">银行<select id="bank"></select></label>
+    <label id="customLabel" hidden>补充银行名称<input id="custom" maxlength="80"></label>
+    <label>账户名称<input required id="name" maxlength="80" placeholder="使用便于区分的名称，请勿输入卡号"></label>
+    <div class="fields"><label>起始月<input id="start" type="month" required min="1000-01"></label>
+      <label>结束月（含，可留空）<input id="end" type="month" min="1000-01" max="9999-12"></label></div>
+    <p>名称修改会同步显示在历史月份。平台内基金请归入所属账户，只有独立持有的基金才单独建账。</p>
+    <div role="status"></div>
+    <div class="actions"><button type="button" data-close>取消</button><button class="primary">保存账户</button></div>
+  </form>
+</dialog>
+<dialog id="balanceDialog" aria-labelledby="balanceTitle">
+  <form id="balanceForm" autocomplete="off">
+    <h2 id="balanceTitle"></h2>
+    <p id="previous"></p>
+    <label>统计方式<select id="mode"></select></label>
+    <p id="hint"></p>
+    <div id="components" class="fields"></div>
+    <label>余额日期<input id="date" type="date" required></label>
+    <label>余额来源<input id="source" required maxlength="100" placeholder="例如银行账单、本人核对"></label>
+    <p>确认只影响当前月份。切换方式后以本次填写为准，不叠加其他口径。</p>
+    <div role="status"></div>
+    <div class="actions"><button type="button" data-close>取消</button><button class="primary">确认本月余额</button></div>
+  </form>
+</dialog>
+<script src="business-nav.js"></script>
+<script src="balances.js"></script>
+</body>
+</html>

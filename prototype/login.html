@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>登录 · Invest</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#eef3ef;color:#193b34;font:15px/1.5 system-ui,"PingFang SC",sans-serif;min-height:100svh;display:grid;place-items:center;padding:20px}
+main{background:white;width:min(100%,420px);padding:clamp(20px,5vw,36px);border:1px solid #dbe5de;border-radius:20px;box-shadow:0 16px 50px #143a2b0a}
+strong{letter-spacing:.08em;color:#17674f}h1{font-size:25px;margin:12px 0 20px}
+nav,.line{display:flex;gap:8px}nav{border-bottom:1px solid #dce6df;margin-bottom:20px}
+button,input{font:inherit;border-radius:9px;padding:11px 12px}
+input{min-width:0;width:100%;border:1px solid #c3d2cb;margin-top:5px}
+button{cursor:pointer;border:0;background:#e6f3ec;color:#155942;white-space:nowrap}
+nav button{background:none;border-radius:0;color:#58716a;flex:1;padding:10px 2px}
+[aria-pressed=true]{border-bottom:3px solid #17674f;font-weight:bold;color:#155942}
+label{display:block;margin:14px 0}input[type=checkbox]{width:auto;accent-color:#17674f}
+.line{align-items:end}.line button{margin-top:5px}
+#submit{width:100%;background:#155942;color:white;font-weight:bold}
+button:disabled{opacity:.55;cursor:default}
+p,small{font-size:13px;color:#536c63}p{min-height:20px;margin:12px 0 0}p[data-error=true]{color:#9c3924}
+[hidden]{display:none}
+</style>
+<script defer src="login.js"></script>
+</head>
+<body>
+<main>
+<strong>INVEST</strong>
+<h1>财务与投资工作台</h1>
+<nav aria-label="登录方式">
+<button data-mode="password" aria-pressed="true">账号登录</button>
+<button data-mode="sms">短信登录</button>
+<button data-mode="register">注册</button>
+</nav>
+<form autocomplete="off">
+<label>用户名<input name="username" required pattern="[A-Za-z0-9_]{4,32}" placeholder="4–32 位字母、数字或下划线"></label>
+<label hidden>手机号<input name="phone" required type="tel" inputmode="numeric" pattern="1[0-9]{10}" maxlength="11" placeholder="11 位手机号"></label>
+<label hidden>验证码<span class="line"><input name="code" required inputmode="numeric" pattern="[0-9]{6}" maxlength="6" placeholder="6 位数字"><button id="send" type="button">获取验证码</button></span></label>
+<label>密码<input name="password" required type="password" minlength="8" placeholder="至少 8 位，最多 72 字节"></label>
+<label hidden>确认密码<input name="confirm" required type="password" placeholder="请再次输入密码"></label>
+<label><input name="remember" type="checkbox"> 记住登录 <small>仅限个人设备</small></label>
+<button id="submit" disabled>登录</button>
+</form>
+<p role="status" aria-live="polite"></p>
+</main>
+</body>
+</html>

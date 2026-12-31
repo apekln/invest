@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>投资账本 · Invest</title>
+<script src="session.js"></script>
+<style>
+/* 移动端采用单列，备注和时间线允许换行。 */
+*{box-sizing:border-box}body{margin:0;background:#f4f6f4;color:#193b34;font:15px/1.55 system-ui,"PingFang SC",sans-serif}
+main{max-width:1350px;margin:auto;padding:clamp(14px,3vw,36px)}
+h1,h2,h3,p{margin:0}h1{font-size:25px}h2{font-size:18px;margin-bottom:10px}h3{font-size:16px}
+p,small{color:#54695e;font-size:13px}button,input,select,textarea{font:inherit;min-height:44px;max-width:100%;border:1px solid #c5d6cb;background:white;color:inherit;border-radius:9px;padding:8px 11px}
+button{cursor:pointer}.primary{background:#155942;color:white;border-color:#155942}button:disabled{opacity:.5}
+.row,.actions{display:flex;align-items:center;flex-wrap:wrap;gap:9px}.row{justify-content:space-between}
+.grid,.fields,.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.stats{grid-template-columns:repeat(4,minmax(0,1fr));margin:12px 0}.stats b{display:block;font-size:19px}
+.card,.stats div{padding:18px;border:1px solid #dae5de;background:white;border-radius:14px;margin-top:14px;overflow-wrap:anywhere}
+.stats div{margin:0}article{border-top:1px solid #dfe9e1;padding:14px 0;white-space:pre-wrap}
+label{display:block;min-width:0;font-size:14px}input,select,textarea{display:block;width:100%;margin-top:5px}
+textarea{resize:vertical;min-height:76px}.full{grid-column:1/-1}
+#message,dialog [role=status]{margin:10px 0;color:#925324}dialog{border:0;border-radius:18px;padding:22px;color:inherit;width:min(720px,96vw);max-height:94dvh}
+dialog::backdrop{background:#0c30287a}dialog p{margin:10px 0}.fields{grid-template-columns:repeat(2,minmax(0,1fr))}
+dialog .actions{justify-content:flex-end}.allocation{margin-bottom:10px;padding:10px;background:#f2f6f4;border-radius:10px}
+[hidden]{display:none!important}
+@media(max-width:760px){.grid,.fields{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.stats div{padding:12px}dialog{padding:16px}}
+</style>
+</head>
+<body>
+<main>
+  <div class="row"><h1 id="heading">投资档案</h1><div class="actions"><button id="refresh">刷新</button><button class="primary" id="create" disabled>新建标的档案</button></div></div>
+  <p>仅记录已确认成交，不下单。按人民币结算，时间为北京时间。估值和分红以手工核对为准。</p>
+  <div id="message" role="status"></div>
+  <section class="card grid" id="picker" hidden>
+    <label>证券账户<select id="account"></select></label>
+    <label>搜索本人标的<input id="search" type="search" placeholder="代码或名称"></label>
+    <label>选择市场与标的<select id="symbol"></select></label>
+  </section>
+  <div id="detail" hidden>
+    <section class="card">
+      <div class="row"><h2 id="title"></h2><div class="actions"><button id="trade" class="primary">录入成交</button><button id="pair">关联做 T</button><button id="review">记录复盘</button><button id="dividend">税后分红</button><button id="value">更新市值</button></div></div>
+      <p id="opening"></p><div id="stats" class="stats"></div>
+      <p id="scope"></p>
+    </section>
+    <div id="sections">
+      <section class="card" id="transactions"><h2>成交明细</h2><p>按时间及同秒顺序排列。费用为人民币，净额已含费用。</p><div id="fills"></div></section>
+      <section class="card" id="pairs"><h2>跨日做 T</h2><p>选择原成交及关联数量，按时间先后配对。费用按数量分摊，净差额不重复计入收益。</p><div id="groups"></div></section>
+      <section class="card" id="history"><h2>投资与复盘时间线</h2><div id="notes"></div></section>
+    </div>
+  </div>
+</main>
+<!-- 新增档案时明确期初范围，不把历史成本伪装成新买入。 -->
+<dialog id="bookDialog"><form id="bookForm" autocomplete="off">
+  <h2>新建标的档案</h2><p id="accountName"></p>
+  <div class="fields">
+    <label>市场 / 品种<select name="market"><option value="SH">沪市</option><option value="SZ">深市</option><option value="BJ">北交所</option><option value="HK">港股通</option><option value="FUND">人民币基金</option></select></label>
+    <label>代码<input name="code" required maxlength="6" placeholder="港股 5 位，其余 6 位"></label>
+    <label class="full">标的名称<input name="name" required maxlength="80"></label>
+    <label>期初数量<input name="quantity" required inputmode="decimal"></label>
+    <label>期初总成本（人民币）<input name="cost" required inputmode="decimal"></label>
+    <label class="full">期初截止时间<input type="datetime-local" step="1" name="cutoff"></label>
+  </div>
+  <p>完整流水从空仓开始时数量、成本填 0，截止时间留空。非空期初须填写截止时间，此后只能录入该时点以后的成交。期初保存后不可直接修改。</p>
+  <div role="status"></div><div class="actions"><button type="button" data-close>取消</button><button class="primary">保存档案</button></div>
+</form></dialog>
+<!-- 费用不从空白推断为零。港股通使用券商实际人民币净结算。 -->
+<dialog id="tradeDialog"><form id="tradeForm" autocomplete="off">
+  <h2 id="tradeTitle"></h2>
+  <div class="fields">
+    <label>方向<select name="side"><option value="BUY">买入</option><option value="SELL">卖出</option></select></label>
+    <label>成交时间<input name="time" type="datetime-local" step="1" required></label>
+    <label>同秒顺序号<input type="number" name="order" min="0" max="2147483647" value="0" required></label>
+    <label>成交数量<input name="quantity" inputmode="decimal" required></label>
+    <label id="priceLabel"><span>成交价</span><input name="price" inputmode="decimal" required></label>
+    <label>实际佣金（人民币）<input name="commission" required inputmode="decimal"></label>
+    <label>其他实际税费（人民币）<input name="otherFee" required inputmode="decimal"></label>
+    <label id="netLabel">含费净结算额（人民币）<input name="net" inputmode="decimal"></label>
+    <p class="full" id="preview"></p>
+    <label>关联定投计划<select name="ruleId"></select></label>
+    <label>对应计划月<input type="month" name="planMonth"></label>
+    <label class="full">备注<input name="memo" maxlength="500"></label>
+    <label class="full" id="reasonLabel">修改原因<input name="reason" maxlength="500"></label>
+  </div>
+  <p>费用须核实，无费用填 0。普通人民币成交以数量乘价格加减税费计算；港股通净额已含费，不重复扣费。定投按实际买入月净支出入账，请勿另记单次支出。</p>
+  <div role="status"></div><div class="actions"><button type="button" data-close>取消</button><button class="primary">保存成交</button></div>
+</form></dialog>
+<dialog id="recordDialog"><form id="recordForm" autocomplete="off">
+  <h2 id="recordTitle"></h2>
+  <div class="fields">
+    <label>记录类型<select name="kind"></select></label>
+    <label>记录日期<input type="date" name="date" required></label>
+    <label class="full" id="amountLabel"><span></span><input name="amount" inputmode="decimal"></label>
+    <div class="full" id="legs"></div>
+    <label class="full">事实、来源或操作理由<textarea name="facts" maxlength="2000"></textarea></label>
+    <label class="full">判断与结果<textarea name="judgment" maxlength="2000"></textarea></label>
+    <label class="full">下一步计划与经验<textarea name="plan" maxlength="2000"></textarea></label>
+  </div>
+  <p id="recordHint"></p>
+  <div role="status"></div><div class="actions"><button type="button" data-close>取消</button><button class="primary">保存记录</button></div>
+</form></dialog>
+<script src="portfolio.js"></script>
+</body></html>

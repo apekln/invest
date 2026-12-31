@@ -1,0 +1,73 @@
+// 仅针对 src/test/local-auth.sh 的回环地址。使用独立浏览器上下文及合成账号。
+const { chromium } = require('playwright');
+const assert = require('node:assert/strict');
+const base = 'https://127.0.0.1:18443/prototype/';
+(async () => {
+  const browser = await chromium.launch({channel:'chrome'});
+  try {
+    const context = await browser.newContext({ignoreHTTPSErrors:true});
+    const page = await context.newPage();
+    page.setDefaultTimeout(8000);
+    const errors = [];
+    page.on('pageerror', e => errors.push(e.message));
+    const suffix = String(Date.now()).slice(-8);
+    const phone = '139' + suffix;
+    const fill = (name, value) => page.fill('[name=' + name + ']', value);
+    const expectText = text => page.getByText(text, {exact:false}).first().waitFor();
+    const sms = async mode => {
+      await page.click('[data-mode=' + mode + ']');
+      await fill('phone', phone);
+      await page.click('#send');
+      await expectText('验证码已发送');
+      await fill('code','123456');
+    };
+    await page.goto(base + 'workbench.html');
+    await expectText('登录已失效');
+    await page.setViewportSize({width:375,height:760});
+    await sms('register');
+    const sent = Date.now();
+    await fill('username','demo' + suffix);
+    await fill('password','password123');
+    await fill('confirm','password124');
+    await page.click('#submit');
+    await expectText('两次输入');
+    await fill('confirm','password123');
+    await page.click('#submit');
+    await expectText('注册成功');
+    assert.equal((await context.cookies()).length, 0);
+    await fill('password','password123');
+    await page.check('[name=remember]');
+    const comparison = page.waitForResponse(r => r.url().includes('/api/finance/expense-comparison'));
+    await page.click('#submit');
+    await page.waitForURL('**/workbench.html#dashboard');
+    assert.equal((await comparison).status(),200);
+    const cookie = (await context.cookies()).find(c => c.name === '__Host-invest_session');
+    assert(cookie.secure && cookie.httpOnly && cookie.sameSite === 'Strict' && cookie.expires > Date.now()/1000);
+    await require('./cashflow.browser.cjs')(page);
+    await require('./balances.browser.cjs')(page);
+    await require('./review.browser.cjs')(page);
+    await require('./investment.browser.cjs')(page);
+    const other = await context.newPage();
+    await other.goto(base + 'finance.html');
+    await other.getByText('退出登录').waitFor();
+    await page.getByText('退出登录').click();
+    await expectText('已退出登录');
+    await other.waitForURL('**/login.html#logout');
+    await other.close();
+    assert.equal((await context.request.get(base + '../api/auth/session')).status(),401);
+    console.log('Registration, password login, expense comparison and cross-tab logout passed');
+    // 注册与登录共享同一手机号的服务端发送间隔。
+    await new Promise(resolve => setTimeout(resolve, Math.max(0, sent + 61000 - Date.now())));
+    await page.setViewportSize({width:1280,height:800});
+    await sms('sms');
+    await page.click('#submit');
+    await page.waitForURL('**/workbench.html#dashboard');
+    await page.getByText('退出登录').waitFor();
+    assert.equal((await context.cookies()).find(c => c.name === '__Host-invest_session').expires,-1);
+    await context.clearCookies();
+    await page.frameLocator('iframe[src*="dashboard"]').locator('#asOf').fill('2025-01-10');
+    await expectText('登录已失效');
+    assert.deepEqual(errors,[]);
+    console.log('SMS login, session-only cookie and iframe 401 passed');
+  } finally { await browser.close(); }
+})().catch(error => { console.error(error); process.exitCode = 1; });

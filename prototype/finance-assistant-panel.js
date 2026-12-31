@@ -11,13 +11,13 @@
   const format = data => {
     const compare = data.percentStatus==='AVAILABLE' ? `差额 ${money(data.deltaAmount)}（${data.deltaPercent}%）` :
       data.percentStatus==='ZERO_BASE' ? '上期为零，无法计算比例' : '至少一期未记录，无法比较';
-    return `本期 ${data.current.start} 至 ${data.current.end}：${money(data.current.amount)}\n上期 ${data.previous.start} 至 ${data.previous.end}：${money(data.previous.amount)}\n${compare}。\n已登记人民币支出，含固定计划；定投成交尚未接入。`;
+    return `本期 ${data.current.start} 至 ${data.current.end}：${money(data.current.amount)}\n上期 ${data.previous.start} 至 ${data.previous.end}：${money(data.previous.amount)}\n${compare}。\n已登记人民币支出，含固定计划；关联定投按实际成交月净支出计入。`;
   };
   async function query(date) {
     if (location.protocol !== 'https:') throw new Error('请通过 HTTPS 登录后使用本人支出查询。');
     let response;
     try {
-      response = await fetch('/api/assistant/finance/expense-comparison?' + new URLSearchParams({asOf:date}),
+      response = await (globalThis.investFetch || fetch)('/api/assistant/finance/expense-comparison?' + new URLSearchParams({asOf:date}),
         {credentials:'same-origin',cache:'no-store'});
     } catch (_) { throw new Error('连接失败，请稍后重试。'); }
     if (!response.ok) throw new Error(response.status===401?'登录已失效，请重新登录。':
@@ -95,7 +95,7 @@
       if(location.protocol!=='https:'){fields.disabled=true;status.textContent='请通过 HTTPS 登录后管理真实授权。';return;}
       const seq=++serial; busy=true;fields.disabled=true;save.disabled=true;refresh.disabled=true;status.textContent='正在读取真实授权…';
       try {
-        const response=await fetch('/api/assistant/finance/permission',{credentials:'same-origin',cache:'no-store'});
+        const response=await (globalThis.investFetch || fetch)('/api/assistant/finance/permission',{credentials:'same-origin',cache:'no-store'});
         if(!response.ok) throw new Error(response.status===401?'登录已失效，请重新登录。':'读取真实授权失败，请重试。');
         const permission=await response.json();
         if(seq!==serial)return;
@@ -110,7 +110,7 @@
       const body=Object.fromEntries(definitions.map(([key])=>[key,inputs[key].checked]));
       busy=true;fields.disabled=true;save.disabled=true;refresh.disabled=true;status.textContent='正在保存真实授权…';
       try {
-        const response=await fetch('/api/assistant/finance/permission',{method:'PUT',credentials:'same-origin',cache:'no-store',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+        const response=await (globalThis.investFetch || fetch)('/api/assistant/finance/permission',{method:'PUT',credentials:'same-origin',cache:'no-store',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
         if(!response.ok) throw new Error(response.status===401?'登录已失效，请重新登录。':'保存失败，请重新读取。');
         status.textContent='真实授权已保存。'; fields.disabled=false;save.disabled=false;
       } catch(error){status.textContent=error.message || '保存失败，请重新读取。';}

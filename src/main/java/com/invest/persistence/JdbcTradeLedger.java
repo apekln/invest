@@ -18,7 +18,7 @@ import java.util.UUID;
 import javax.sql.DataSource;
 
 /**
- * 未对外暴露的 JDBC 交易存储。调用者必须传入经过服务端认证授权的 scope。
+ * JDBC 交易存储，供授权后的服务在同一事务内调用。调用者必须传入经过服务端认证授权的 scope。
  * 写入锁定范围行，重放通过后才提交；调用方不得在外部事务中复用此连接。
  */
 public final class JdbcTradeLedger {
@@ -48,24 +48,10 @@ public final class JdbcTradeLedger {
     private Position write(LedgerScope scope, Trade trade, AuditContext audit, Long expectedVersion) throws SQLException {
         validate(scope, trade);
         Objects.requireNonNull(audit, "audit");
-        boolean replace = expectedVersion != null;
         try (Connection connection = dataSource.getConnection()) {
             connection.setAutoCommit(false);
             try {
-                lockScope(connection, scope);
-                StoredTrade before = replace ? readTrade(connection, scope, trade.id()) : null;
-                if (replace && before == null) {
-                    throw new IllegalArgumentException("trade does not exist");
-                }
-                if (replace && before.version() != expectedVersion) {
-                    throw new TradeConflictException();
-                }
-                int updated = replace ? update(connection, scope, trade, expectedVersion) : insertTrade(connection, scope, trade);
-                if (updated != 1) {
-                    throw new TradeConflictException();
-                }
-                Position result = replay(scope, readTrades(connection, scope));
-                writeAudit(connection, scope, before, trade, audit);
+                Position result = writeOnConnection(connection, scope, trade, audit, expectedVersion, Position.empty(), null);
                 connection.commit();
                 return result;
             } catch (SQLException | RuntimeException e) {
@@ -77,6 +63,31 @@ public final class JdbcTradeLedger {
                 throw e;
             }
         }
+    }
+
+    /** 由已校验所有权的投资服务管理事务，确保成交、扩展费用和配对校验一起提交或回滚。 */
+    Position writeOnConnection(Connection connection, LedgerScope scope, Trade trade, AuditContext audit,
+                               Long expectedVersion, Position opening, Instant cutoff) throws SQLException {
+        validate(scope, trade);
+        boolean replace = expectedVersion != null;
+        if (replace && (expectedVersion < 0 || expectedVersion == Long.MAX_VALUE ||
+                audit.reason() == null || audit.reason().isBlank())) throw new IllegalArgumentException("invalid revision");
+        lockScope(connection, scope);
+        StoredTrade before = replace ? readTrade(connection, scope, trade.id()) : null;
+        if (replace && before == null) {
+            throw new IllegalArgumentException("trade does not exist");
+        }
+        if (replace && before.version() != expectedVersion) {
+            throw new TradeConflictException();
+        }
+        int updated = replace ? update(connection, scope, trade, expectedVersion) : insertTrade(connection, scope, trade);
+        if (updated != 1) {
+            throw new TradeConflictException();
+        }
+        Position result = replay.replay(scope.accountId(), scope.securityId(), scope.currency(),
+                opening, cutoff, readTrades(connection, scope));
+        writeAudit(connection, scope, before, trade, audit);
+        return result;
     }
 
     /** 读取版本供调用者编辑前使用；范围需由服务端认证授权后提供。 */
@@ -226,7 +237,4 @@ public final class JdbcTradeLedger {
         }
     }
 
-    private Position replay(LedgerScope scope, List<Trade> trades) {
-        return replay.replay(scope.accountId(), scope.securityId(), scope.currency(), Position.empty(), null, trades);
-    }
 }

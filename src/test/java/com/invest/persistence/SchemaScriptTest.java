@@ -28,7 +28,13 @@ class SchemaScriptTest {
             run(upgrade, "008-password-throttle-experimental.sql");
             run(upgrade, "009-cashflow-experimental.sql");
             run(upgrade, "010-assistant-permission-experimental.sql");
-            for (String table : List.of("LEDGER_SCOPE", "LEDGER_TRADE", "LEDGER_TRADE_AUDIT", "AUTH_USER", "AUTH_CHALLENGE", "AUTH_SMS_GUARD", "AUTH_SMS_REQUEST", "AUTH_SESSION", "AUTH_LOGIN_THROTTLE", "CASH_CATEGORY", "CASH_FIXED_RULE", "CASH_FIXED_VERSION", "CASH_FIXED_OVERRIDE", "CASH_SINGLE_ENTRY", "ASSISTANT_FINANCE_PERMISSION")) {
+            run(upgrade, "011-cash-revision-experimental.sql");
+            run(upgrade, "012-fixed-history-experimental.sql");
+            // 账户及余额历史也需覆盖新建和逐版升级路径。
+            run(upgrade, "013-monthly-balance-experimental.sql");
+            run(upgrade, "014-monthly-review-experimental.sql");
+            run(upgrade, "015-investment-experimental.sql");
+            for (String table : List.of("INVEST_BOOK", "INVEST_FILL", "INVEST_RECORD", "INVEST_T_LEG", "FINANCE_MONTH_REVIEW", "BALANCE_ACCOUNT", "BALANCE_SNAPSHOT", "CASH_FIXED_HISTORY", "CASH_REVISION", "LEDGER_SCOPE", "LEDGER_TRADE", "LEDGER_TRADE_AUDIT", "AUTH_USER", "AUTH_CHALLENGE", "AUTH_SMS_GUARD", "AUTH_SMS_REQUEST", "AUTH_SESSION", "AUTH_LOGIN_THROTTLE", "CASH_CATEGORY", "CASH_FIXED_RULE", "CASH_FIXED_VERSION", "CASH_FIXED_OVERRIDE", "CASH_SINGLE_ENTRY", "ASSISTANT_FINANCE_PERMISSION")) {
                 assertEquals(columns(fresh, table), columns(upgrade, table), table);
             }
         }

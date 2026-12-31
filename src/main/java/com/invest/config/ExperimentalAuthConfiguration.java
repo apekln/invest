@@ -10,6 +10,8 @@ import com.invest.auth.sms.DypnsSettings;
 import com.invest.auth.sms.SmsVerificationGateway;
 import com.invest.assistant.JdbcFinanceAssistant;
 import com.invest.finance.JdbcCashflowService;
+import com.invest.finance.JdbcBalanceService;
+import com.invest.finance.JdbcMonthlyReviewService;
 import com.invest.finance.JdbcExpenseComparison;
 import java.security.SecureRandom;
 import java.time.Clock;
@@ -71,6 +73,19 @@ public class ExperimentalAuthConfiguration {
 
     @Bean
     JdbcCashflowService jdbcCashflowService(DataSource source) { return new JdbcCashflowService(source); }
+
+    /** 复用隔离数据源和服务端时钟，默认关闭的实验开关保持不变。 */
+    @Bean
+    JdbcBalanceService jdbcBalanceService(DataSource source, Clock clock) {
+        return new JdbcBalanceService(source, clock);
+    }
+
+    /** 复盘只读本人账本，复用同一数据源与服务端时钟。 */
+    @Bean
+    JdbcMonthlyReviewService monthlyReviewService(DataSource source, JdbcCashflowService cash,
+                                                 JdbcBalanceService balances, Clock clock) {
+        return new JdbcMonthlyReviewService(source, cash, balances, clock);
+    }
 
     @Bean
     JdbcExpenseComparison jdbcExpenseComparison(DataSource source, JdbcCashflowService cashflow) {

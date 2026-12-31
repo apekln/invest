@@ -7,6 +7,7 @@ const navigation = (() => {
       ['inbox','待办与消息','M4 4h16v16H4ZM4 13h5l1 2h4l1-2h5M9 8l2 2 4-4']]],
     ['个人财务',[
       ['dashboard','财务概览','M3 3v18h18M7 16v-4m5 4V6m5 10V9'],
+      ['balances','账户与余额','M3 8l9-5 9 5H3m3 3v7m6-7v7m6-7v7M3 21h18'],
       ['finance','收支录入','M3 6h17v14H3zM3 6l13-3v3m5 5h-6v4h6Z']]],
     ['投资管理',[
       ['investment','投资档案','M3 20V6h7l2 3h9v11ZM7 16l4-4 3 2 3-3'],
@@ -28,7 +29,9 @@ const navigation = (() => {
   ];
   const pages = new Map();
   const frames = new Map();
-  const legacy = new Set(['dashboard','finance','investment','transaction','trade-t']);
+  // 三个入口共用同一个本人账本，避免转页丢失当前档案，离线草图保持原样。
+  const livePortfolio = key => location.protocol === 'https:' && ['investment','transaction','trade-t'].includes(key);
+  const legacy = new Set(['dashboard','balances','finance','investment','transaction','trade-t']);
   const rail = document.querySelector('#rail');
   const dock = document.querySelector('#dock');
   const drawer = document.querySelector('#drawer');
@@ -69,7 +72,8 @@ const navigation = (() => {
   const roles={dashboard:1,finance:1,investment:2,transaction:0,'trade-t':0};
   let handoff=false;
   function syncHelper(key){
-    if(!window.taskAssistants) return;
+    // 余额页面不对演示助手开放任何上下文或预填功能。
+    if(key==='balances' || livePortfolio(key) || !window.taskAssistants) return;
     frames.get(key)?.contentWindow.postMessage({
       pageHelper:key, allowed:window.taskAssistants[roles[key]].pageAccess(),
       stockHint:key==='transaction' && handoff
@@ -88,15 +92,21 @@ const navigation = (() => {
     if(drawer.open) drawer.close();
     const embedded = legacy.has(key);
     const host = document.querySelector('#business');
+    if (location.protocol === 'https:') {
+      document.querySelector('.workspaceBar .sample').textContent =
+        ['finance','dashboard','balances'].includes(key) || livePortfolio(key) ? '本人数据' : '演示数据';
+    }
     host.hidden = !embedded;
-    if(embedded && !frames.has(key)){
+    const frameKey = livePortfolio(key) ? 'portfolio' : key;
+    if(embedded && !frames.has(frameKey)){
       const frame = document.createElement('iframe');
       frame.title = label;
-      frame.src = key+'.html';
-      frames.set(key,frame);
+      frame.src = frameKey+'.html' + (livePortfolio(key) ? '#'+key : '');
+      frames.set(frameKey,frame);
       host.append(frame);
     }
-    frames.forEach((frame,id)=>{ frame.hidden=id!==key; });
+    frames.forEach((frame,id)=>{ frame.hidden=id!==frameKey; });
+    if(livePortfolio(key)) frames.get(frameKey).contentWindow.postMessage({portfolioPage:key},location.origin);
     if(embedded) syncHelper(key);
     return embedded;
   }
@@ -105,6 +115,7 @@ const navigation = (() => {
     const sender = frames.get(location.hash.slice(1));
     if(!sender || sender.contentWindow!==event.source) return;
     const key=location.hash.slice(1);
+    if(key==='balances') return;
     const data=event.data;
     if(legacy.has(data?.investPage)) location.hash=data.investPage;
     if(data?.helperReady===key) syncHelper(key);

@@ -2,6 +2,7 @@
 (() => {
   if(window.parent===window) return;
   const page=location.pathname.split('/').pop().replace(/\.html$/,'');
+  if(page==='finance' && location.protocol==='https:') return; // 演示预填不能操作本人收支表单。
   const role={dashboard:'财务',finance:'财务',investment:'研究',transaction:'投资','trade-t':'投资'}[page];
   const $=id=>document.getElementById(id);
   const send=data=>parent.postMessage(data,'*');

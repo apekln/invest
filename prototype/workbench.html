@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>今日工作台 · Invest</title>
+<title>今日工作台 · Invest</title><script src="session.js"></script>
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#f4f6f4;color:#19332e;font:15px/1.6 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;font-variant-numeric:tabular-nums}
@@ -608,12 +608,12 @@ async function queryExpenseAssistant(){
   const pieces=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Shanghai',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date()).map(x=>[x.type,x.value]));
   const asOf=`${pieces.year}-${pieces.month}-${pieces.day}`;
   try {
-    const response=await fetch('/api/assistant/finance/expense-comparison?'+new URLSearchParams({asOf}),{credentials:'same-origin',cache:'no-store'});
+    const response=await (globalThis.investFetch || fetch)('/api/assistant/finance/expense-comparison?'+new URLSearchParams({asOf}),{credentials:'same-origin',cache:'no-store'});
     if (!response.ok) return response.status===401?'登录已失效，请重新登录。':response.status===403?'财务助手尚未启用或权限不足，请在财务概览检查授权。':'同期支出查询暂时不可用。';
     const data=await response.json();
     const money=value=>value==null?'未记录':'¥ '+value.replace(/(\.\d*?)0+$/,'$1').replace(/\.$/,'');
     const change=data.percentStatus==='AVAILABLE'?`较上月同期 ${money(data.deltaAmount)}（${data.deltaPercent}%）`:data.percentStatus==='ZERO_BASE'?'上期为零，无法计算比例':'至少一期未记录，无法比较';
-    return `已登记人民币支出：${data.current.start} 至 ${data.current.end} ${money(data.current.amount)}；上月同期 ${money(data.previous.amount)}。${change}。包含固定计划，定投成交尚未接入，不能推断变化原因。`;
+    return `已登记人民币支出：${data.current.start} 至 ${data.current.end} ${money(data.current.amount)}；上月同期 ${money(data.previous.amount)}。${change}。包含固定计划，关联定投按实际成交月净支出计入，不能推断变化原因。`;
   } catch (_) { return '同期支出查询连接失败，请稍后重试。'; }
 }
 function respond(question) {
@@ -689,7 +689,7 @@ const sessions = {
 };
 if(location.protocol==='https:'){
   sessions.expense.history=[['系统','支出对话查询本人已登记的人民币支出；请先在财务概览配置服务端授权。']];
-  get('#expenseData').textContent='统计结果按北京时间当日获取；分类归因和定投成交尚未接通。';
+  get('#expenseData').textContent='统计结果按北京时间当日获取；关联定投按实际成交月净支出计入。';
 }
 let active;
 function addMessage(topic,text,author='投资助手'){

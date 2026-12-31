@@ -4,7 +4,7 @@
   main.replaceChildren();
   main.innerHTML = `<div class="top"><div><h1>财务概览</h1><div class="muted">已登记人民币支出，包含月初计入的固定计划</div></div>
     <div class="controls"><label>截止日期 <input id="asOf" type="date" aria-label="截止日期"></label><button id="toggle" aria-pressed="false">隐藏金额</button></div></div>
-    <div class="note">仅统计已登记的人民币收支；定投成交尚未接通，不能代表全部实际支出。</div>
+    <div class="note">仅统计已登记的人民币收支；关联定投按实际成交月净支出计入，不能代表全部实际支出。</div>
     <div class="grid"><section class="card half"><div class="row"><h2>本月支出与上月同期</h2><select id="category" aria-label="选择支出分类"><option value="">全部分类</option></select></div>
       <p id="state" class="muted" role="status" aria-live="polite">正在加载…</p>
       <div id="results" hidden><div class="headline amount" id="currentAmount"></div><p class="muted" id="range"></p>
@@ -14,7 +14,7 @@
       <section class="card half"><h2>财务助手 · 本人只读查询</h2><p class="muted">以下权限仅用于本人已登记人民币支出查询，不向外部模型发送数据。</p>
       <fieldset id="assistantSettings" disabled><label><input type="checkbox" id="assistantEnabled"> 启用财务助手</label><br><label><input type="checkbox" id="toolEnabled"> 允许同期支出工具</label><br><label><input type="checkbox" id="scopeEnabled"> 允许读取本人人民币支出</label><div class="actions"><button id="savePermission" type="button">保存权限</button><button id="assistantQuery" type="button">助手查询当前日期和分类</button></div></fieldset>
       <p id="assistantState" class="muted" role="status">正在读取授权状态…</p><p id="assistantOutput" class="muted amount" aria-live="polite"></p>
-      <p class="muted">其他工作台助手、任务和对话仍是独立演示；收入、资产负债、分类图表及投资数据尚未接入。</p></section></div>`;
+      <p class="muted">助手权限仅涵盖支出同期查询，余额和复盘内容不会传给助手。</p></section></div>`;
   // 原草图的隐藏规则不应影响动态生成的区域。
   for (const child of main.children) child.style.display = child.classList.contains('grid') ? 'grid' : child.classList.contains('top') ? 'flex' : 'block';
   const $ = id => document.getElementById(id);
@@ -44,7 +44,7 @@
     const query = new URLSearchParams({asOf:$('asOf').value});
     if ($('category').value) query.set('categoryId', $('category').value);
     try {
-      const response = await fetch('/api/finance/expense-comparison?' + query, {credentials:'same-origin', cache:'no-store', signal:pending.signal});
+      const response = await (globalThis.investFetch || fetch)('/api/finance/expense-comparison?' + query, {credentials:'same-origin', cache:'no-store', signal:pending.signal});
       if (seq !== sequence) return;
       if (!response.ok) {
         $('category').replaceChildren(new Option('全部分类',''));
@@ -77,7 +77,7 @@
   async function readPermission() {
     if (location.protocol !== 'https:') { $('assistantState').textContent = '请通过 HTTPS 登录后管理授权。'; return; }
     try {
-      const r = await fetch('/api/assistant/finance/permission', {credentials:'same-origin',cache:'no-store'});
+      const r = await (globalThis.investFetch || fetch)('/api/assistant/finance/permission', {credentials:'same-origin',cache:'no-store'});
       if (!r.ok) throw new Error(r.status === 401 ? '登录已失效，请重新登录。' : '授权状态暂不可用。');
       const data = await r.json();
       for (const key of permissionIds) $(key).checked = data[key];
@@ -90,7 +90,7 @@
     $('assistantSettings').disabled = true; $('assistantOutput').textContent = '';
     try {
       const body=Object.fromEntries(permissionIds.map(key=>[key,$(key).checked]));
-      const r=await fetch('/api/assistant/finance/permission',{method:'PUT',credentials:'same-origin',cache:'no-store',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+      const r=await (globalThis.investFetch || fetch)('/api/assistant/finance/permission',{method:'PUT',credentials:'same-origin',cache:'no-store',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
       if (!r.ok) throw new Error(r.status===401?'登录已失效，请重新登录。':'保存失败，请重新读取授权。');
       if (await readPermission()) $('assistantState').textContent = '授权已保存。';
     } catch (error) { if (await readPermission()) $('assistantState').textContent=error.message || '保存失败，请重新读取授权。'; }
@@ -100,7 +100,7 @@
     const query=new URLSearchParams({asOf:$('asOf').value});
     if ($('category').value) query.set('categoryId',$('category').value);
     try {
-      const r=await fetch('/api/assistant/finance/expense-comparison?'+query,{credentials:'same-origin',cache:'no-store'});
+      const r=await (globalThis.investFetch || fetch)('/api/assistant/finance/expense-comparison?'+query,{credentials:'same-origin',cache:'no-store'});
       if (!r.ok) throw new Error(r.status===403?'助手已停用或权限不足，请检查三项授权。':r.status===401?'登录已失效，请重新登录。':'查询暂时不可用，请检查日期和分类。');
       const d=await r.json();
       $('assistantState').textContent='查询完成 · 仅限已登记人民币支出，含固定计划。';
@@ -117,5 +117,9 @@
   });
   $('asOf').addEventListener('change', load);
   $('category').addEventListener('change', load);
+  if (location.protocol === 'https:') {
+    const updates = new BroadcastChannel('invest-cashflow');
+    updates.onmessage = () => { $('assistantOutput').textContent = ''; load(); };
+  }
   load();
 })();

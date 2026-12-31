@@ -56,13 +56,13 @@ class JdbcExpenseComparisonTest {
 
     @Test void skippedRuleIsExplicitZeroAndInactiveCategoryRemainsQueryable() throws Exception {
         String rule=cash.addFixed(alice,housing,"房租",d("3000"),YearMonth.of(2024,1),10);
-        cash.setMonthlyOverride(alice,rule,YearMonth.of(2024,2),true,null,"未发生");
+        cash.adjustFixed(alice,rule,1,YearMonth.of(2024,2),JdbcCashflowService.Adjustment.SKIP,null,"未发生");
         try(Connection c=source.getConnection(); var p=c.prepareStatement("UPDATE cash_category SET active=0 WHERE id=?")) {p.setString(1,housing);p.executeUpdate();}
         var r=comparison.compare(alice,LocalDate.of(2024,3,15),housing);
         assertEquals("RECORDED",r.previous().status()); amount("0",r.previous().amount()); amount("3000",r.deltaAmount());
         assertEquals("ZERO_BASE",r.percentStatus()); assertNull(r.deltaPercent());
         assertFalse(r.categories().stream().filter(i->i.id().equals(housing)).findFirst().orElseThrow().active());
-        cash.setMonthlyOverride(alice,rule,YearMonth.of(2024,3),false,d("2900"),"调整");
+        cash.adjustFixed(alice,rule,2,YearMonth.of(2024,3),JdbcCashflowService.Adjustment.ADJUST,d("2900"),"调整");
         amount("2900",comparison.compare(alice,LocalDate.of(2024,3,15),housing).current().amount());
     }
 

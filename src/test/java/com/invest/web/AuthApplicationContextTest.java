@@ -207,4 +207,114 @@ class AuthApplicationContextTest {
             };
         }
     }
+
+    @Test void cashflowChecksOriginSessionAndSubmissionVersion() throws Exception {
+        String user = UUID.randomUUID().toString();
+        try (var c = source.getConnection(); var p = c.prepareStatement("INSERT INTO auth_user VALUES (?,?,?,?,?,?)")) {
+            p.setString(1, user);
+            p.setString(2, user.replace("-", ""));
+            p.setString(3, user.replace("-", "") + "a".repeat(32));
+            p.setString(4, "hash");
+            p.setString(5, "ACTIVE");
+            p.setLong(6, 0);
+            p.executeUpdate();
+        }
+        var cookie = new javax.servlet.http.Cookie("__Host-invest_session", sessions.issue(user).token());
+        String url = "/api/finance/cashflow";
+        String origin = "https://invest.example.test";
+        String id = UUID.randomUUID().toString();
+        String path = url + "/categories/" + id;
+        String body = """
+                {"name":"工资","direction":"INCOME","revision":0,"active":true}
+                """;
+        mvc.perform(get(url).secure(true).param("month","2026-01")).andExpect(status().isUnauthorized());
+        mvc.perform(put(path).secure(true).cookie(cookie).contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isForbidden());
+        mvc.perform(put(path).secure(true).cookie(cookie).header("Origin",origin)
+                .contentType(MediaType.APPLICATION_JSON).content(body.replace("{","{\"userId\":\"other\",")))
+                .andExpect(status().isBadRequest());
+        mvc.perform(put(path).secure(true).cookie(cookie).header("Origin",origin)
+                .contentType(MediaType.APPLICATION_JSON).content(body)).andExpect(status().isNoContent());
+        String entryPath = url + "/entries/" + UUID.randomUUID();
+        String entry = """
+                {"name":"月薪","categoryId":"%s","amount":"99.12","occurredOn":"2026-01-31","revision":0}
+                """.formatted(id);
+        for (int expected : new int[]{204,409}) {
+            mvc.perform(put(entryPath).secure(true).cookie(cookie).header("Origin",origin)
+                    .contentType(MediaType.APPLICATION_JSON).content(entry)).andExpect(status().is(expected));
+        }
+        mvc.perform(get(url).secure(true).cookie(cookie).param("month","2026-01"))
+                .andExpect(status().isOk()).andExpect(header().string("Cache-Control","no-store"))
+                .andExpect(jsonPath("$.income").value("99.12")).andExpect(jsonPath("$.entries.length()").value(1));
+        mvc.perform(get(url).secure(true).cookie(cookie).param("month","2026-01").param("userId",user))
+                .andExpect(status().isBadRequest());
+    }
+
+    /** 认证和请求白名单必须先于余额读写，错误响应不回显敏感参数。 */
+    @Test void balanceRequestScopeAndCurrency() throws Exception {
+        String user = UUID.randomUUID().toString();
+        try (var c = source.getConnection(); var p = c.prepareStatement("INSERT INTO auth_user VALUES (?,?,?,?,?,?)")) {
+            p.setString(1,user);
+            p.setString(2,user.replace("-",""));
+            p.setString(3,user.replace("-","") + "a".repeat(32));
+            p.setString(4,"hash");
+            p.setString(5,"ACTIVE");
+            p.setLong(6,0);
+            p.executeUpdate();
+        }
+        var cookie = new javax.servlet.http.Cookie("__Host-invest_session",sessions.issue(user).token());
+        String url = "/api/finance/balances";
+        String path = url + "/accounts/" + UUID.randomUUID();
+        String origin = "https://invest.example.test";
+        String account = """
+                {"kind":"CASH","name":"SyntheticBalancePrivate","currency":"CNY","start":"2024-02","end":"","bank":"","revision":0}
+                """;
+        mvc.perform(get(url).secure(true).param("month","2024-02")).andExpect(status().isUnauthorized());
+        mvc.perform(get(url).secure(true).cookie(cookie).param("month","2024-02").param("userId",user))
+                .andExpect(status().isBadRequest());
+        mvc.perform(put(path).secure(true).cookie(cookie).contentType(MediaType.APPLICATION_JSON).content(account))
+                .andExpect(status().isForbidden());
+        for (String invalid : new String[]{account.replace("CNY","HKD"),account.replace("{","{\"userId\":\"other\",")}) {
+            mvc.perform(put(path).secure(true).cookie(cookie).header("Origin",origin)
+                    .contentType(MediaType.APPLICATION_JSON).content(invalid))
+                    .andExpect(status().isBadRequest()).andExpect(content().string(""));
+        }
+        mvc.perform(put(path).secure(true).cookie(cookie).header("Origin",origin)
+                .contentType(MediaType.APPLICATION_JSON).content(account)).andExpect(status().isNoContent());
+        String snapshot = """
+                {"accountRevision":1,"previousRevision":0,"revision":0,"mode":"TOTAL","values":{"amount":"1234567.9123"},
+                 "date":"2024-02-29","source":"SyntheticBalanceSource"}
+                """;
+        for (int expected : new int[]{204,409}) {
+            mvc.perform(put(path + "/2024-02").secure(true).cookie(cookie).header("Origin",origin)
+                    .contentType(MediaType.APPLICATION_JSON).content(snapshot))
+                    .andExpect(status().is(expected)).andExpect(header().exists("X-Request-Id"));
+        }
+        mvc.perform(get(url).secure(true).cookie(cookie).param("month","2024-03"))
+                .andExpect(status().isOk()).andExpect(header().string("Cache-Control","no-store"))
+                .andExpect(jsonPath("$.rows[0].status").value("PENDING"))
+                .andExpect(jsonPath("$.rows[0].previous.total").value("1234567.9123"));
+
+        // 复盘沿用本人会话，禁止外部身份与跨站写入。
+        String review = "/api/finance/cashflow/reviews/2024-02";
+        String overview = "/api/finance/cashflow/overview/2024-02-29";
+        String body = """
+                {"revision":0,"facts":"ReviewScopeTestPrivate","judgment":"","plan":""}
+                """;
+        mvc.perform(get(overview).secure(true)).andExpect(status().isUnauthorized());
+        mvc.perform(get(overview).secure(true).cookie(cookie).param("userId",user)).andExpect(status().isBadRequest());
+        mvc.perform(put(review).secure(true).cookie(cookie).contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isForbidden());
+        mvc.perform(put(review).secure(true).cookie(cookie).header("Origin",origin)
+                .contentType(MediaType.APPLICATION_JSON).content(body.replace("{","{\"userId\":\"other\",")))
+                .andExpect(status().isBadRequest());
+        for (int expected : new int[]{204,409}) {
+            mvc.perform(put(review).secure(true).cookie(cookie).header("Origin",origin)
+                    .contentType(MediaType.APPLICATION_JSON).content(body)).andExpect(status().is(expected));
+        }
+        mvc.perform(get(overview).secure(true).cookie(cookie)).andExpect(status().isOk())
+                .andExpect(header().string("Cache-Control","no-store"))
+                .andExpect(jsonPath("$.review.facts").value("ReviewScopeTestPrivate"))
+                .andExpect(jsonPath("$.assets").value("1234567.9123"));
+    }
 }

@@ -1,6 +1,6 @@
 # MySQL 数据库表设计（评审草案）
 
-> 2026-12-14。用于讨论和评审，尚非正式迁移：未在 MySQL 执行、未连接 RDS、未完成并发/恢复验证。业务需求以 [产品文档](01-product.md) 为准，实现与现状见 [技术设计](02-architecture.md) 和 [计划](04-plan.md)。
+> 2026-12-14。用于讨论和评审，尚非正式迁移：实验脚本已在隔离 MySQL 验证、未连接 RDS、未完成并发/恢复验证。业务需求以 [产品文档](01-product.md) 为准，实现与现状见 [技术设计](02-architecture.md) 和 [计划](04-plan.md)。
 
 ## 一、设计目标与边界
 
@@ -59,9 +59,9 @@
 | `bank_dict` | id、owner_user_id（系统项可空）、bank_name、status | 系统预设常用银行，用户可补充；名称冲突及合并策略待定 |
 | `category` | id、user_id、domain、name、color、status、sort_order | domain 区分资产/负债/收入/支出；启用项供下拉选择，停用不删除历史；历史分类名称保留策略待确认 |
 | `finance_account` | id、user_id、category_id、name、bank_id、parent_id、currency、balance_mode、status | 一人可有多个账户；父子关系避免循环；证券账户现金和持仓分别计入；其他账户可录总额；切换模式保留历史，避免父子重复汇总 |
-| `account_month_snapshot` | id、user_id、account_id、month、amount、interest_amount、currency、balance_date、source、confirmation_status、confirmed_at、valuation_time、exchange_rate_id、version | UNIQUE(user_id,account_id,month)；带出上月≠本月确认；本金、欠款、利息是否包含关系要明确，未确认不计已确认总额；保留修订审计 |
+| `account_month_snapshot` | id、user_id、account_id、month、amount、interest_amount、currency、balance_date、source、confirmation_status、confirmed_at、valuation_time、exchange_rate_id、version | UNIQUE(user_id,account_id,month)；带出上月≠本月确认；未还本金与利息分别保存并相加，未确认不计已确认总额；保留修订审计 |
 
-`finance_account` 中的 `balance_mode` 及证券账户下持仓的归属方式需要在实现前明确。月度快照保存的是确认时的口径及汇率，行情刷新不覆盖已确认快照。账户总额模式和子项明细同月不能重复汇总。
+3.4 实验把统计模式放在月份快照上，账户内持仓与基金分列。月度快照保存的是确认时的口径及汇率，行情刷新不覆盖已确认快照。账户总额模式和子项明细同月不能重复汇总。
 
 ### 4.2 收入、支出和定投
 
@@ -125,7 +125,7 @@
 
 ## 七、需确认的关键事项
 
-- 信用卡欠款/贷款本金和利息是否相互包含，未出账金额如何记录；账户总额与明细切换的历史口径。
+- 贷款和信用卡已明确按未还本金加利息统计，未出账金额和分期的归属仍待明确。
 - 支出/收入分类改名是否影响历史展示；短月预计日期、自动认定日期、汇率来源及月末估值。
 - 做 T 部分成交匹配与费用分摊；年化收益现金流及无解情况；分红、送股、配股和基金再投资的首期范围。
 - 数据导入账单样本及去重；财报/OCR、模型服务和是否允许传出报告内容；短信和行情数据源。
@@ -160,3 +160,54 @@
 `assistant_finance_permission` 以 `user_id` 为主键并关联 `auth_user`，保存 `assistant_enabled`、`tool_enabled`、`scope_enabled` 三项开关；缺少行或任一项关闭均拒绝。范围目前固定为本人已登记人民币支出，不能指定其他用户。查询锁定授权行并在同一事务读取财务数据；设置操作锁用户行，再更新或创建权限，防止并发首次保存重复插入。涉及的行锁及长期查询可能增加等待，必须在隔离 MySQL 实测。该表无权限变更审计与版本历史，不是正式权限模型。
 
 [010 实验增量](sql/010-assistant-permission-experimental.sql)与 [实验初始化](sql/init-experimental.sql)已同步。回退先停止助手调用和授权写入、备份并确认保留要求；删除表会丢失所有授权，恢复后默认拒绝。仅在隔离环境验证后执行增量脚本中的回滚说明；不对已有库重跑完整初始化。尚未执行 MySQL/RDS 迁移或恢复演练。
+
+## 3.2 收支修订实验
+
+[011 增量及回滚](sql/011-cash-revision-experimental.sql)适用于已执行 010 的隔离实验库。[完整初始化](sql/init-experimental.sql)用于新库。无新增种子数据，历史迁移保持原样。
+
+| 表 | 变化与用途 |
+| --- | --- |
+| cash_category | revision INT 默认 1。方向不变，停用保留原关联。按 user_id 锁定用户后校验同方向名称，存量同名项不自动合并 |
+| cash_single_entry | revision INT 默认 1，note VARCHAR(300) 可空。沿用 DECIMAL(28,8)、用户与分类联合外键、用户日期索引 |
+| cash_revision | 主键为 user_id、entity_kind、entity_id、revision。每次修订保存被替换版本的名称和替换时间（Unix 秒）。CATEGORY 保存方向、启用状态，ENTRY 保存分类编号、金额、发生日、备注。仅本人可操作，user_id 同时为操作者和所有者 |
+
+最新版本在业务表，旧版本在历史表。升级前的当前记录从版本 1 开始，已有流水备注为空。无法推断升级前已丢失的历史。查询汇总仅使用当前表。上线前检查存量重名、排序规则、并发锁和审计保留策略。DDL 可能等待元数据锁或隐式提交，停写备份后执行，逐项核对版本、金额及历史。回退优先恢复备份，直接删除历史表及新增列会丢失修订历史与备注。
+
+## 3.3 固定项目及审计实验
+
+[012 增量和回滚说明](sql/012-fixed-history-experimental.sql)适用于 011 基线，已同步[完整初始化](sql/init-experimental.sql)。无新增种子数据。
+
+- cash_fixed_rule 增加 revision INT 默认 1 和 investment SMALLINT 默认 0。旧记录按普通规则保留原统计范围，升级前须人工核对是否曾用普通规则代记定投，不按名称猜测。新建定投必须显式标记。项目名称、分类和用途创建后不变。
+- cash_fixed_version 继续按用户、规则和起始月保存版本，生效区间首尾均包含，末版可无结束月份。cash_fixed_override 按用户、规则、目标月唯一。既有例外不受改价影响。
+- cash_fixed_history 主键为 user_id、rule_id、revision，联合外键指向本人规则。保存被替换版本的起止月、金额、预计日、目标月原例外标志、金额与原因，另存操作类型 VERSION、ADJUST、SKIP 或 RESTORE 以及 Unix 秒。旧例外不存在时 skipped 为空。最新值保存在业务表。仅本人可操作，未回填升级前缺失的历史。
+- 不可直接回退含定投的库，否则旧应用会把定投计入普通支出。优先恢复备份，历史快照和版本列删除后不可恢复。
+
+## 3.4 账户与月度快照实验
+
+[013 增量与回滚说明](sql/013-monthly-balance-experimental.sql)适用于 012 实验基线，已同步[完整初始化](sql/init-experimental.sql)。本阶段 14 家常用银行作为页面默认选项，补充机构名称随账户保存，页面复用当月本人账户中的银行名称。无数据库种子数据，未实施正式 bank_dict 和外币折算。
+
+| 实验表 | 字段与规则 |
+| --- | --- |
+| balance_account | user_id 和 id 联合主键，关联 auth_user。同一用户同类别名称唯一。kind、name、bank_name、currency、start_month、end_month、revision 分别保存类别、名称、银行、币种、起止月份和并发版本 |
+| balance_snapshot | user_id、account_id、target_month、revision 联合主键，联合外键指向本人账户。按用户名下月份、账户及版本建索引。余额日期、来源和服务端确认秒数随版本保存 |
+
+金额均为 DECIMAL(28,8)。TOTAL 仅存 amount，DETAIL 按账户存 cash_amount、holding_amount（不含基金）及 fund_amount，DEBT 仅存 principal 和 interest_amount。非本模式列为 NULL。每月每户最大版本为当前确认值，旧版本保留供审计。未确认不插入快照，前月仅用作建议。账户基础信息修改增加版本，历史页面显示现名。先锁本人账户再读版本和写入，防止并发重复确认、用旧上月值确认以及停用时截断已确认月份。
+
+## 3.5 月度财务复盘实验
+
+[014 增量和回滚说明](sql/014-monthly-review-experimental.sql)以 013 为基线，已同步[完整初始化](sql/init-experimental.sql)。无新增种子数据。
+
+finance_month_review 以 user_id、target_month、revision 为联合主键，user_id 外键指向 auth_user。target_month 为 YYYYMM。facts、judgment、action_plan 分别存事实、判断、计划，saved_seconds 为服务端保存时间。提交时核对前一版，修订只追加，按本人和月份取最大版本。正文为个人信息，备份、访问和日志均需控制。没有复制财务金额或账户明细。
+
+## 第四阶段实验表（2026-12-31）
+
+[015 增量及空库回退](sql/015-investment-experimental.sql)从 014 升级，已同步[完整初始化](sql/init-experimental.sql)，无种子数据。以下为本地物理实现，前文设计表仅供评审。
+
+| 表 | 职责 |
+| --- | --- |
+| invest_book | 本人证券账户下市场与代码唯一，保存期初数量、人民币总成本、截止秒及并发版本 |
+| invest_fill | 按成交版本扩展价格、实际费用、定投计划与计划月，汇总仅取当前有效买入 |
+| invest_record | 按本人、账本、记录和修订号保存复盘、分红与市值版本 |
+| invest_t_leg | 按复盘版本保存参与配对的成交编号和数量，重算使用最新成交 |
+
+沿用 ledger_scope、ledger_trade 和审计，旧实验流水不自动认领。应用事务校验用户、账户有效期、计划及跨组数量。回退须覆盖原账本，详见[部署风险和本地验证](05-deployment.md)。

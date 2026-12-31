@@ -96,6 +96,7 @@
       const data = await api('/'+key);
       if (seq!==sequence) return;
       detail = data;
+      window.loadResearch(detail.book.id);
       render();
       el('detail').hidden = false;
       el('message').textContent = '';

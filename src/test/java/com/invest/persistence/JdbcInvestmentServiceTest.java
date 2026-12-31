@@ -173,4 +173,77 @@ class JdbcInvestmentServiceTest {
         assertEquals("198",result.realized());
         assertEquals("208",result.totalProfit());
     }
+
+    /** 合成空白首页，确保解析不会跳过空页而引用错误的页码。 */
+    private byte[] report(String text) throws Exception {
+        try (var pdf=new org.apache.pdfbox.pdmodel.PDDocument();
+             var bytes=new java.io.ByteArrayOutputStream()) {
+            pdf.addPage(new org.apache.pdfbox.pdmodel.PDPage());
+            var page=new org.apache.pdfbox.pdmodel.PDPage();
+            pdf.addPage(page);
+            try (var stream=new org.apache.pdfbox.pdmodel.PDPageContentStream(pdf,page)) {
+                stream.beginText();
+                stream.setFont(new org.apache.pdfbox.pdmodel.font.PDType1Font(
+                        org.apache.pdfbox.pdmodel.font.Standard14Fonts.FontName.HELVETICA),12);
+                stream.newLineAtOffset(30,100);
+                stream.showText(text);
+                stream.endText();
+            }
+            pdf.save(bytes);
+            return bytes.toByteArray();
+        }
+    }
+
+    @Test void reportsOnlyUseSelectedVersionsAndKeepPageNumbers() throws Exception {
+        service.create(user,sample());
+        var lib=new JdbcResearchService(data,clock,null);
+        byte[] bytes=report("Revenue 120");
+        lib.upload(user,book,"2025-FY",bytes);
+        String first=lib.list(user,book).reports().get(0).id();
+        assertThrows(TradeConflictException.class,()->lib.upload(user,book,"2025-FY",bytes));
+        lib.upload(user,book,"2026-H1",report("Net profit 300"));
+        var ids=lib.list(user,book).reports().stream().map(JdbcResearchService.Report::id).toList();
+        var hits=lib.search(user,book,ids,"Revenue");
+        assertEquals(2,hits.size());
+        var match=hits.stream().filter(h->h.id().equals(first)).findFirst().orElseThrow();
+        assertEquals(2,match.page());
+        assertEquals("PARTIAL",match.state());
+        assertEquals("Revenue 120",match.excerpt());
+        assertTrue(hits.stream().anyMatch(h->h.page()==0 && h.excerpt().isEmpty()));
+        assertArrayEquals(bytes,lib.original(user,book,first));
+        lib.retry(user,book,first,"2025-FY","2024-FY");
+        assertThrows(TradeConflictException.class,()->lib.retry(user,book,first,"2025-FY","2023-FY"));
+        assertEquals("2024-FY",lib.search(user,book,java.util.List.of(first),"Revenue").get(0).period());
+        lib.delete(user,book,first);
+        assertThrows(IllegalArgumentException.class,()->lib.search(user,book,ids,"Revenue"));
+    }
+
+    @Test void invalidAndForeignDocumentsRejected() throws Exception {
+        service.create(user,sample());
+        var lib=new JdbcResearchService(data,clock,null);
+        assertThrows(IllegalArgumentException.class,()->lib.upload(user,book,"2026-Q1",new byte[10]));
+        assertThrows(IllegalArgumentException.class,()->lib.upload(user,book,"2026-Q1",new byte[5242881]));
+        assertThrows(IllegalArgumentException.class,()->lib.upload(user,book,"2026-Q2",report("x")));
+        assertThrows(IllegalArgumentException.class,()->lib.upload(user,book,"2026-Q1","%PDF-broken".getBytes()));
+        lib.upload(user,book,"2026-Q1",report("Test"));
+        String id=lib.list(user,book).reports().get(0).id();
+        assertThrows(IllegalArgumentException.class,()->lib.original(other,book,id));
+        assertThrows(IllegalArgumentException.class,()->lib.search(user,uuid(),java.util.List.of(id),"Test"));
+        assertThrows(IllegalArgumentException.class,()->lib.search(user,book,java.util.List.of(),"Test"));
+        assertThrows(TradeConflictException.class,()->lib.delete(other,book,id));
+        assertEquals(1,lib.list(user,book).reports().size());
+    }
+
+    @Test void snapshotsAreIdempotentWithoutValuationWrites() throws Exception {
+        service.create(user,sample());
+        var before=service.detail(user,book);
+        var lib=new JdbcResearchService(data,clock,(market,code,t)->new MarketFeed.Snapshot(
+                "test",t,t,"CNY",BigDecimal.TEN,BigDecimal.ONE,t,"notice","https://example.invalid",t));
+        lib.refresh(user,book);
+        lib.refresh(user,book);
+        assertEquals(1,lib.list(user,book).snapshots().size());
+        assertThrows(IllegalArgumentException.class,()->lib.refresh(other,book));
+        assertThrows(IllegalStateException.class,()->new JdbcResearchService(data,clock,null).refresh(user,book));
+        assertEquals(before,service.detail(user,book));
+    }
 }

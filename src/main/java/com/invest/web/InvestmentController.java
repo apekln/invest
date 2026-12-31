@@ -6,6 +6,10 @@ import com.invest.ledger.Trade;
 import com.invest.persistence.JdbcInvestmentService;
 import com.invest.persistence.JdbcInvestmentService.*;
 import com.invest.persistence.TradeConflictException;
+import com.invest.persistence.JdbcResearchService;
+import com.invest.persistence.MarketFeed;
+import java.util.Optional;
+import java.util.ArrayList;
 import java.sql.SQLException;
 import java.time.Clock;
 import java.time.DateTimeException;
@@ -30,13 +34,15 @@ public final class InvestmentController {
     private static final Logger LOG = LoggerFactory.getLogger(InvestmentController.class);
     private final JdbcSessionManager sessions;
     private final JdbcInvestmentService service;
+    private final JdbcResearchService research;
     private final String origin;
 
-    public InvestmentController(JdbcSessionManager sessions, DataSource source, Clock clock,
+    public InvestmentController(JdbcSessionManager sessions, DataSource source, Clock clock, Optional<MarketFeed> feed,
                                 @Value("${invest.auth.allowed-origin:}") String origin) {
         this.sessions = sessions;
         this.service = new JdbcInvestmentService(source,clock);
         this.origin = origin;
+        this.research = new JdbcResearchService(source,clock,feed.orElse(null));
     }
 
     /** 仅返回本人可选择的证券账户、标的和定投计划。 */
@@ -93,6 +99,68 @@ public final class InvestmentController {
         });
     }
 
+    /** 行情快照及财报目录不含原件和解析正文。 */
+    @GetMapping("/{book}/research")
+    public ResponseEntity<?> research(@PathVariable String book,HttpServletRequest request) {
+        return invoke(request,"research",false,u -> research.list(u,book));
+    }
+
+    @PostMapping("/{book}/snapshots")
+    public ResponseEntity<?> refresh(@PathVariable String book,HttpServletRequest request) {
+        return invoke(request,"snapshot",true,u -> { research.refresh(u,book); return null; });
+    }
+
+    /** 认证通过后限量读取原始 PDF，不使用客户端文件名和临时文件。 */
+    @PostMapping(value="/{book}/reports/upload/{period}",consumes="application/pdf")
+    public ResponseEntity<?> upload(@PathVariable String book,@PathVariable String period,HttpServletRequest request) {
+        return invoke(request,"upload",true,u -> {
+            int limit=5*1024*1024;
+            if (request.getContentLengthLong()>limit) throw new IllegalArgumentException();
+            try {
+                research.upload(u,book,period,request.getInputStream().readNBytes(limit+1));
+            } catch (java.io.IOException e) {
+                throw new IllegalArgumentException();
+            }
+            return null;
+        });
+    }
+
+    /** 原件仅作为附件下载，避免同源页面内执行不受信任的文档内容。 */
+    @GetMapping("/{book}/reports/{id}")
+    public ResponseEntity<?> original(@PathVariable String book,@PathVariable String id,HttpServletRequest request) {
+        return invoke(request,"download",false,u -> research.original(u,book,id));
+    }
+
+    @PutMapping("/{book}/reports/{id}")
+    public ResponseEntity<?> retry(@PathVariable String book,@PathVariable String id,
+                                   @RequestBody JsonNode body,HttpServletRequest request) {
+        return invoke(request,"retry",true,u -> {
+            fields(body,2);
+            research.retry(u,book,id,text(body,"previous"),text(body,"period"));
+            return null;
+        });
+    }
+
+    @DeleteMapping("/{book}/reports/{id}")
+    public ResponseEntity<?> delete(@PathVariable String book,@PathVariable String id,HttpServletRequest request) {
+        return invoke(request,"delete",true,u -> { research.delete(u,book,id); return null; });
+    }
+
+    /** 关键词和报告编号走请求体，不进入 URL 或访问日志。 */
+    @PostMapping("/{book}/reports/search")
+    public ResponseEntity<?> search(@PathVariable String book,@RequestBody JsonNode body,HttpServletRequest request) {
+        return invoke(request,"search",true,u -> {
+            fields(body,2);
+            if (!body.path("ids").isArray()) throw new IllegalArgumentException();
+            var ids=new ArrayList<String>();
+            for (JsonNode id:body.get("ids")) {
+                if (!id.isTextual()) throw new IllegalArgumentException();
+                ids.add(id.textValue());
+            }
+            return research.search(u,book,ids,text(body,"term"));
+        });
+    }
+
     // 严格检查请求字段，禁止缺省金额、浮点版本和未知身份字段。
     private static void fields(JsonNode body,int count) {
         if (!body.isObject() || body.size()!=count) throw new IllegalArgumentException();
@@ -125,7 +193,7 @@ public final class InvestmentController {
                 else if (!request.getParameterMap().isEmpty()) status=400;
                 else {
                     result = work.run(user.get());
-                    status = write ? 204 : 200;
+                    status = write && result==null ? 204 : 200;
                 }
             }
         } catch (IllegalArgumentException | DateTimeException e) {
@@ -142,7 +210,10 @@ public final class InvestmentController {
 
     private static ResponseEntity<?> response(String op,int status,Object data,String trace,long start) {
         LOG.info("Investment requestId={} operation={} status={} elapsedMs={}",trace,op,status,(System.nanoTime()-start)/1_000_000);
-        return ResponseEntity.status(status).header(HttpHeaders.CACHE_CONTROL,"no-store").header("X-Request-Id",trace).body(data);
+        var response=ResponseEntity.status(status).header(HttpHeaders.CACHE_CONTROL,"no-store").header("X-Request-Id",trace);
+        if (data instanceof byte[]) response.header("Content-Disposition","attachment; filename=report.pdf")
+                .header("X-Content-Type-Options","nosniff").header("Content-Type","application/octet-stream");
+        return response.body(data);
     }
     @FunctionalInterface private interface Work { Object run(String user) throws SQLException; }
 }

@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.invest.persistence.MarketFeed;
 import com.invest.InvestApplication;
 import com.invest.auth.sms.DypnsSettings;
 import com.invest.auth.sms.SmsPurpose;
@@ -191,6 +192,21 @@ class AuthApplicationContextTest {
     /** 合成数据和固定密钥仅用于测试，禁止应用于生产。 */
     @TestConfiguration(proxyBeanMethods = false)
     static class LocalDependencies {
+        /** 隔离数据只存在于测试类路径，按分钟生成可重放、无费用的合成快照。 */
+        @Bean MarketFeed syntheticFeed() {
+            return new MarketFeed() {
+                @Override public boolean automatic() { return true; }
+                @Override public Snapshot fetch(String market,String code,long now) {
+                    boolean hk=market.equals("HK");
+                    long minute=now-now%60;
+                    return new Snapshot("隔离模拟源",minute,now,hk?"HKD":"CNY",
+                            java.math.BigDecimal.valueOf(1000+minute/60%100,2),
+                            hk?new java.math.BigDecimal("0.91"):java.math.BigDecimal.ONE,minute,
+                            "模拟公告 · 业绩发布安排","https://example.invalid/"+market+"/"+code,minute);
+                }
+            };
+        }
+
         @Bean DataSource dataSource() throws Exception {
             JdbcDataSource data = new JdbcDataSource();
             data.setURL("jdbc:h2:mem:" + UUID.randomUUID() + ";MODE=MySQL;DB_CLOSE_DELAY=-1");

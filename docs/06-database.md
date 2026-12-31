@@ -211,3 +211,10 @@ finance_month_review 以 user_id、target_month、revision 为联合主键，use
 | invest_t_leg | 按复盘版本保存参与配对的成交编号和数量，重算使用最新成交 |
 
 沿用 ledger_scope、ledger_trade 和审计，旧实验流水不自动认领。应用事务校验用户、账户有效期、计划及跨组数量。回退须覆盖原账本，详见[部署风险和本地验证](05-deployment.md)。
+
+## 第五阶段实验表
+
+[016 增量与空库回退](sql/016-research-experimental.sql)基于 015，已同步[完整初始化](sql/init-experimental.sql)。两张表均以 user_id、book_id 外键关联本人 invest_book，无种子数据。
+
+- invest_snapshot 按本人、账本、来源、行情 UTC 秒唯一，保存获取时间、币种、价格、汇率及时间、公告标题、地址和发布时间。重复时点保留首条，不覆盖历史。
+- invest_report 按本人、账本、报告编号定位。报告期可纠正，同期不同内容各自保存。原件 SHA-256 在本人账本内唯一。MEDIUMBLOB 保存原件，MEDIUMTEXT 按换页符保存原页序文本，状态 READY、PARTIAL、EMPTY 分别对应有文字、部分空页和全部无文字。删除整行，不另存检索索引或引用副本。
